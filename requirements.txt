@@ -1,0 +1,5 @@
+requests>=2.31
+lxml>=5.1
+python-dotenv>=1.0
+rapidfuzz>=3.6
+pytest>=8.0
