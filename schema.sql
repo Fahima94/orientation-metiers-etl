@@ -1,0 +1,146 @@
+-- Schema cible. Volontairement simple : SQLite, pas de dependance serveur.
+-- Les tables de reference (RNCP, ROME, ONISEP) sont rechargees en bloc a chaque run.
+-- Les tables de faits Parcoursup sont rechargees par session.
+
+PRAGMA journal_mode = WAL;
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS meta (
+    cle         TEXT PRIMARY KEY,
+    valeur      TEXT NOT NULL,
+    maj_le      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- ---------------------------------------------------------------- Parcoursup
+CREATE TABLE IF NOT EXISTS formation (
+    cod_aff_form        TEXT PRIMARY KEY,
+    session             INTEGER NOT NULL,
+    gta                 TEXT,
+    gti                 TEXT,
+    libelle             TEXT NOT NULL,
+    libelle_court       TEXT,
+    filiere             TEXT,
+    filiere_detaillee   TEXT,
+    selectivite         TEXT,
+    contrat_etab        TEXT,
+    cod_uai             TEXT,
+    etablissement       TEXT,
+    commune             TEXT,
+    departement         TEXT,
+    departement_lib     TEXT,
+    region              TEXT,
+    academie            TEXT,
+    latitude            REAL,
+    longitude           REAL,
+    lien_parcoursup     TEXT,
+    nb_places           INTEGER,
+    taux_acces          INTEGER,
+    pct_boursiers       REAL,
+    nb_voeux            INTEGER,
+    nb_propositions     INTEGER,
+    nb_admis            INTEGER,
+    rang_dernier_appele INTEGER,
+    tension             REAL,          -- nb_voeux / nb_places
+    taux_acceptation    REAL           -- nb_admis / nb_propositions
+);
+
+CREATE INDEX IF NOT EXISTS idx_formation_libelle ON formation(session, libelle);
+CREATE INDEX IF NOT EXISTS idx_formation_gta ON formation(gta);
+
+-- ---------------------------------------------------------------- RNCP
+CREATE TABLE IF NOT EXISTS certification (
+    numero_fiche        TEXT PRIMARY KEY,     -- RNCPxxxxx
+    id_fiche            TEXT,
+    intitule            TEXT NOT NULL,
+    abrege              TEXT,
+    niveau_europeen     TEXT,                -- NIV3..NIV8
+    niveau_libelle      TEXT,
+    etat                TEXT,                -- Publiee / En cours / Echu
+    certificateur       TEXT,
+    nsf_code            TEXT,
+    nsf_libelle         TEXT,
+    date_decision       TEXT,
+    date_fin            TEXT,
+    url_fiche           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS certification_rome (
+    numero_fiche TEXT NOT NULL REFERENCES certification(numero_fiche) ON DELETE CASCADE,
+    code_rome    TEXT NOT NULL,
+    PRIMARY KEY (numero_fiche, code_rome)
+);
+
+-- ---------------------------------------------------------------- ROME
+CREATE TABLE IF NOT EXISTS metier (
+    code_rome   TEXT PRIMARY KEY,
+    libelle     TEXT NOT NULL,
+    definition  TEXT,
+    domaine     TEXT,
+    libelle_domaine TEXT
+);
+
+-- ---------------------------------------------------------------- ONISEP
+CREATE TABLE IF NOT EXISTS onisep_formation (
+    id_formation     TEXT PRIMARY KEY,        -- identifiant Onisep (FOR.xxxx)
+    libelle          TEXT,
+    type_formation   TEXT,
+    niveau           TEXT,
+    code_certif      TEXT,                    -- code certification si present dans la source
+    numero_fiche     TEXT,                    -- rattachement RNCP quand on a pu le deduire
+    url_fiche        TEXT
+);
+
+CREATE TABLE IF NOT EXISTS onisep_metier (
+    id_metier  TEXT PRIMARY KEY,              -- MET.xxxx
+    libelle    TEXT NOT NULL,
+    synoymes   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS onisep_formation_metier (
+    id_formation TEXT NOT NULL REFERENCES onisep_formation(id_formation) ON DELETE CASCADE,
+    id_metier    TEXT NOT NULL,
+    PRIMARY KEY (id_formation, id_metier)
+);
+
+-- ------------------------------------------------- Le pont : formation -> metier
+CREATE TABLE IF NOT EXISTS formation_certification (
+    cod_aff_form  TEXT NOT NULL REFERENCES formation(cod_aff_form) ON DELETE CASCADE,
+    numero_fiche  TEXT NOT NULL REFERENCES certification(numero_fiche) ON DELETE CASCADE,
+    methode       TEXT NOT NULL,   -- libelle_exact | libelle_normalise | onisep | manuel
+    score         REAL NOT NULL,
+    PRIMARY KEY (cod_aff_form, numero_fiche)
+);
+
+CREATE TABLE IF NOT EXISTS formation_metier (
+    cod_aff_form TEXT NOT NULL REFERENCES formation(cod_aff_form) ON DELETE CASCADE,
+    code_rome    TEXT NOT NULL,
+    source       TEXT NOT NULL,   -- rncp | onisep
+    PRIMARY KEY (cod_aff_form, code_rome, source)
+);
+
+-- File de revue : tout ce qui n'a pas ete joint automatiquement.
+CREATE TABLE IF NOT EXISTS revue_rapprochement (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    cod_aff_form  TEXT NOT NULL,
+    libelle       TEXT,
+    candidat_rncp TEXT,
+    candidat_intitule TEXT,
+    score         REAL,
+    raison        TEXT,
+    traite        INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE VIEW IF NOT EXISTS v_formation_metier AS
+SELECT f.cod_aff_form,
+       f.session,
+       f.libelle,
+       f.etablissement,
+       f.commune,
+       f.departement_lib AS departement,
+       f.tension,
+       f.taux_acces,
+       m.code_rome,
+       m.libelle AS metier
+FROM formation f
+JOIN formation_metier fm ON fm.cod_aff_form = f.cod_aff_form
+JOIN metier m ON m.code_rome = fm.code_rome;
