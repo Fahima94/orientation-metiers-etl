@@ -1,6 +1,6 @@
 PY ?= python
 
-.PHONY: install extract transform load all test clean
+.PHONY: install extract transform load all quality specialites app test clean
 
 install:
 	$(PY) -m pip install -r requirements.txt
@@ -19,6 +19,12 @@ all:
 
 quality:
 	$(PY) -m orientation_etl quality
+
+specialites:
+	$(PY) -m orientation_etl specialites
+
+app:
+	streamlit run app/explorer.py
 
 test:
 	$(PY) -m pytest -q
