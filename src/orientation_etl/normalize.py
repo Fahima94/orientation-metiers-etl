@@ -48,18 +48,33 @@ def sans_accents(value: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", value) if not unicodedata.combining(c))
 
 
-def cle_libelle(value: str | None, *, retirer_prefixe: bool = True, developper: bool = True) -> str:
-    """Retourne une cle comparable : minuscules, sans accents, sans ponctuation, mots tries."""
-    if not value:
-        return ""
+def _nettoyer(value: str) -> str:
+    """Minuscules, sans accents, ponctuation remplacee par des espaces."""
     text = sans_accents(str(value)).lower()
     text = text.replace("'", " ").replace("\u2019", " ")
-    text = re.sub(r"[^a-z0-9]+", " ", text).strip()
+    return re.sub(r"[^a-z0-9]+", " ", text).strip()
+
+
+# Les prefixes passent par le meme nettoyage que les libelles, sinon "bts - services - "
+# ne peut jamais correspondre a "bts services ..." (la ponctuation est deja retiree).
+# Tri du plus long au plus court : "bts services" doit passer avant "bts".
+PREFIXES_CLES = sorted({_nettoyer(p) for p in PREFIXES}, key=len, reverse=True)
+
+
+def retirer_prefixe_filiere(text: str) -> str:
+    for prefix in PREFIXES_CLES:
+        if text.startswith(prefix + " "):
+            return text[len(prefix) + 1:]
+    return text
+
+
+def cle_libelle(value: str | None, *, retirer_prefixe: bool = True, developper: bool = True) -> str:
+    """Retourne une cle comparable : minuscules, sans accents, sans ponctuation, sans prefixe de filiere."""
+    if not value:
+        return ""
+    text = _nettoyer(value)
     if retirer_prefixe:
-        for prefix in PREFIXES:
-            if text.startswith(prefix):
-                text = text[len(prefix):]
-                break
+        text = retirer_prefixe_filiere(text)
     words = [w for w in text.split() if w not in STOPWORDS]
     if developper:
         words = [ABREVIATIONS.get(w, w) for w in words]
