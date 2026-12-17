@@ -75,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
         for libelle, nombre in resultats.items():
             print(f"{libelle:<32} {nombre}")
         print(f"{'Base':<32} {settings.db_path}")
+        print()
+        print("Les liens formation -> metier ne sont pas construits ici : lance  python -m orientation_etl all")
         return 0 if all(resultats.values()) else 1
 
     resultat = executer(settings, client, avec_rome_api=arguments.rome_api)
@@ -84,10 +86,15 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Certifications RNCP       {resultat.certifications}")
     print(f"Metiers ROME              {resultat.metiers}")
     print(f"Jointures acceptees       {resultat.jointures}")
+    print(f"Liens formation -> metier {resultat.compteurs.get('formation_metier', 0)}")
     print(f"Lignes a revoir           {resultat.revue}")
     print(f"Specialites x formation   {resultat.specialites}")
     print(f"Insertion (InserSup)      {resultat.insertion}")
     print(f"Base                      {settings.db_path}")
+    if not resultat.compteurs.get("formation_metier"):
+        print()
+        print("ATTENTION : aucun lien formation -> metier. Lance  python -m orientation_etl quality  et envoie le resultat.")
+        return 1
     return 0
 
 
