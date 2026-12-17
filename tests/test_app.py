@@ -8,8 +8,9 @@ pytest.importorskip("streamlit")
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 from orientation_etl import load  # noqa: E402
-from orientation_etl.sources import specialites  # noqa: E402
+from orientation_etl.sources import insersup, specialites  # noqa: E402
 
+from test_insersup import REELLES as INSERSUP  # noqa: E402
 from test_requetes import FORMATIONS  # noqa: E402
 from test_specialites import FABRIQUEES, MATHS, PC  # noqa: E402
 
@@ -21,6 +22,7 @@ def base(tmp_path, monkeypatch):
     chemin = tmp_path / "app.sqlite"
     connexion = load.connecter(chemin)
     load.ecrire_specialites(connexion, specialites.lire_enregistrements(FABRIQUEES))
+    load.ecrire_insertion(connexion, insersup.lire_enregistrements(INSERSUP))
     connexion.executemany(
         """INSERT INTO formation (cod_aff_form, session, libelle, etablissement, commune, departement_lib,
                                   nb_places, taux_acces, tension, lien_parcoursup)
@@ -55,3 +57,14 @@ def test_message_clair_si_base_absente(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "absente.sqlite"))
     app = AppTest.from_file(APP, default_timeout=30).run()
     assert app.error and "introuvable" in app.error[0].value
+
+
+def test_cartes_annee_de_sortie_et_recrutement(base):
+    app = AppTest.from_file(APP, default_timeout=30).run()
+    app.selectbox(key="spe_a").select(MATHS).run()
+    app.selectbox(key="spe_b").select(PC).run()
+    app.selectbox(key="annee_bac").select(2028).run()
+    textes = " ".join(m.value for m in app.markdown)
+    assert not app.exception
+    assert "2031 (BUT)" in textes
+    assert "**7 sur 10** ont un emploi 18 mois après" in textes  # BUT : 68,97 % à 18 mois, promo 2024

@@ -8,7 +8,7 @@ Le projet est parti d'une question très concrète, celle d'un élève de premi�
 
 | Écran | Question du lycéen | Source |
 |---|---|---|
-| 1 · Mes spécialités | Avec ma doublette, quelles formations demandent les élèves comme moi, et avec quelles chances ? | Parcoursup × spécialités (MESR) |
+| 1 · Mes spécialités | Avec ma doublette, quelles formations demandent les élèves comme moi, et avec quelles chances ? En quelle année j'en sors ? **Je me fais recruter ?** | Parcoursup × spécialités, InserSup (MESR) |
 | 2 · Les formations | Où est cette formation, combien de places, quel taux d'accès ? | Parcoursup, vœux et réponses |
 | 3 · Les métiers | Vers quels métiers mène-t-elle ? Je vise un métier : quelles formations y mènent ? | ONISEP, RNCP, ROME |
 
@@ -59,6 +59,7 @@ Sans cette chaîne, on ne peut rien joindre. Avec elle, la jointure reste probab
 |---|---|---|---|
 | Parcoursup, vœux et réponses des établissements | capacité, vœux, propositions, admis, taux d'accès, part de boursiers, rang du dernier appelé | API Opendatasoft du MESR, sans clé | Licence Ouverte 2.0 |
 | Parcoursup, cartographie des formations | codes internes gta/gti, libellé court | idem | Licence Ouverte 2.0 |
+| InserSup, insertion des diplômés (MESR-SIES) | taux d'emploi salarié en France, emploi stable, salaire net médian, part de cadres, 1er secteur, à 12 et 18 mois, niveau national | idem, mis à jour chaque semestre | Licence Ouverte 2.0 |
 | Parcoursup, propositions selon les spécialités | vœux, propositions, acceptations par doublette et type de formation, bacs 2021 à 2024 | idem | Licence Ouverte 2.0 |
 | ONISEP, formations initiales en France | type, libellé, code RNCP, code scolarité, identifiant FOR. | CSV publié sur data.gouv.fr | Licence Ouverte / ODbL selon le jeu |
 | ONISEP, métiers | libellé métier, code ROME, identifiant MET. | CSV | idem |
@@ -73,6 +74,7 @@ Mesures faites sur les fichiers du 14 décembre 2026 :
 - ONISEP métiers : 1 570 lignes, dont 1 333 avec un code ROME.
 - ONISEP fiches : 2 350 formations documentées avec leurs métiers.
 - Spécialités : 17 420 lignes, 13 spécialités, 65 types de formation, bacs 2021 à 2024.
+- InserSup (diffusion 2026_S2) : 10 475 lignes au niveau national, promos 2019 à 2025. Les salaires des promos les plus récentes ne sont pas encore publiés (« nd ») : l'application prend, indicateur par indicateur, la dernière promo renseignée et l'affiche.
 
 Limites à assumer :
 
@@ -91,8 +93,8 @@ cp .env.example .env
 ## Utilisation
 
 ```bash
-# rapide (quelques secondes) : seulement les spécialités du bac, suffit pour l'écran 1
-python -m orientation_etl specialites
+# rapide (quelques secondes) : spécialités du bac + emploi des diplômés, suffit pour l'écran 1
+python -m orientation_etl rapide
 
 # chaîne complète (télécharge ~80 Mo, tourne en quelques minutes)
 python -m orientation_etl all
@@ -122,6 +124,7 @@ Résultat : `data/orientation.sqlite`, plus `data/revue_rapprochement.csv` pour 
 - `formation_metier` : métiers atteignables, par le RNCP ou par l'ONISEP.
 - `revue_rapprochement` : tout ce qui n'a pas été joint automatiquement.
 - `specialite_formation` : année × doublette × type de formation (vœux, propositions, acceptations).
+- `insertion` : diplôme × promo, emploi et salaire 12 et 18 mois après (InserSup, national).
 - `v_formation_metier` : vue prête à lire, formation × métier.
 - `v_specialite_formation` : vue prête à lire, avec la part de la doublette, le taux de proposition, la moyenne tous profils et un drapeau `effectif_faible` sous 30 élèves.
 
@@ -150,6 +153,14 @@ python -m pytest -q
 
 Les tests couvrent la normalisation des libellés (dont le retrait des préfixes de filière comme « BTS - Services - »), les trois étages du rapprochement (y compris un code RNCP valant 0 chez l'ONISEP, qui ne doit jamais produire de jointure), la lecture des spécialités sur de vraies lignes de l'API, les calculs de la vue, les requêtes de l'application et un test de démarrage de l'application elle-même.
 
+## « Je me fais recruter ? » : comment c'est relié
+
+Parcoursup et InserSup ne nomment pas les formations de la même façon. `debouches.py` fait la traduction, de façon explicite :
+
+- correspondances écrites à la main quand elles sont sûres (CPGE scientifique → diplôme d'ingénieur, BUT → tout BUT) ;
+- pour une licence, rapprochement du libellé avec un seuil, et ajout du master du même domaine : la plupart des étudiants continuent, et ceux qui s'arrêtent après la licence ne sont pas représentatifs (licence informatique : 34 % d'emploi salarié à 18 mois ; master informatique : 66 %, diplômés 2024) ;
+- sinon, rien : mieux vaut « pas encore de chiffres » qu'un chiffre faux. Pas encore couverts : BTS (InserJeunes), études de santé.
+
 ## Ce que la chaîne ne fait pas
 
 - Elle ne prédit pas un métier ni une admission : elle documente un rattachement, des taux passés et leur niveau de confiance.
@@ -169,11 +180,13 @@ src/orientation_etl/
   match.py                     les trois étages de rapprochement
   load.py                      écriture SQLite, méta, export de la revue
   requetes.py                  requêtes de lecture de l'application, testables sans Streamlit
+  debouches.py                 type de formation Parcoursup -> débouchés réels InserSup (licence + master)
   libelles.py                  mots simples : noms courts des spés, sigles expliqués, niveaux de chances
   pipeline.py                  orchestration extract -> transform -> load
   cli.py                       point d'entrée
   sources/parcoursup.py
   sources/specialites.py
+  sources/insersup.py
   sources/onisep.py
   sources/rncp.py
   sources/rome.py

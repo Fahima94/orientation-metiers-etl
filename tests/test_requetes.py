@@ -55,4 +55,4 @@ def test_formations_vers_un_metier(base):
 
 
 def test_etat_base(base):
-    assert requetes.etat_base(base) == {"specialites": False, "formations": True, "metiers": True}
+    assert requetes.etat_base(base) == {"specialites": False, "formations": True, "metiers": True, "insertion": False}

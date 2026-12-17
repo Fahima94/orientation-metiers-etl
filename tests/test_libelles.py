@@ -29,3 +29,16 @@ def test_sur_dix():
     assert sur_dix(73.7) == "7"
     assert sur_dix(3) == "moins d'1"
     assert sur_dix(None) == "?"
+
+
+def test_annees_de_sortie():
+    from orientation_etl.libelles import annee_bac_par_defaut, annees_de_sortie
+
+    assert annee_bac_par_defaut(2026, 12) == 2028  # élève de première en décembre 2026
+    assert annee_bac_par_defaut(2027, 3) == 2028
+    assert annees_de_sortie("Licence Informatique", 2028) == "2031 (licence) · 2033 (master)"
+    assert annees_de_sortie("BUT Production", 2028) == "2031 (BUT)"
+    assert annees_de_sortie("CPGE S", 2028) == "2033 (prépa + école)"
+    assert annees_de_sortie("D.E  social", 2028) == "2031 (diplôme d'État)"
+    assert annees_de_sortie("Licence L.AS", 2028) == "2033 (études de santé)"
+    assert annees_de_sortie("Autres formations", 2028) is None

@@ -191,3 +191,25 @@ LEFT JOIN ensemble e
 LEFT JOIN toutes_doublettes t
        ON t.annee = s.annee AND t.type_formation = s.type_formation
 WHERE s.type_formation <> 'Ensemble des bacheliers';
+
+-- ---------------------------------------------------------------- Insertion des diplômés (InserSup)
+-- Niveau national, ensemble des diplômés, toutes promos : la plus récente renseignée est choisie à la lecture.
+CREATE TABLE IF NOT EXISTS insertion (
+    promo               INTEGER NOT NULL,
+    type_diplome        TEXT NOT NULL,      -- Licence générale, Master LMD, BUT, Diplôme d'ingénieurs...
+    code_diplome        TEXT NOT NULL,      -- code SISE, ou « all » pour tout le type
+    libelle_diplome     TEXT NOT NULL,
+    nb_sortants_12      INTEGER,
+    tx_emploi_sal_12    REAL,
+    salaire_median_12   INTEGER,
+    nb_sortants_18      INTEGER,
+    tx_emploi_sal_18    REAL,               -- % de sortants en emploi salarié en France à 18 mois
+    tx_emploi_stable_18 REAL,               -- % d'emplois stables parmi ces emplois
+    salaire_q1_18       INTEGER,            -- salaire net mensuel, équivalent temps plein
+    salaire_median_18   INTEGER,
+    salaire_q3_18       INTEGER,
+    part_cadres_18      REAL,
+    secteur_1_18        TEXT,
+    part_secteur_1_18   REAL,
+    PRIMARY KEY (promo, type_diplome, code_diplome)
+);

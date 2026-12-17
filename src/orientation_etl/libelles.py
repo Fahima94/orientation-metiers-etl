@@ -90,3 +90,52 @@ def sur_dix(pourcentage: float | None) -> str:
     if valeur == 0:
         return "moins d'1"
     return str(valeur)
+
+
+# Durée des études après le bac, pour situer l'année de sortie. (étape, années après le bac)
+# Valeurs usuelles ; certains parcours varient (redoublement, réorientation, alternance).
+_PARCOURS = {
+    "BTS": [("BTS", 2)],
+    "BUT": [("BUT", 3)],
+    "Licence": [("licence", 3), ("master", 5)],
+    "CPGE": [("prépa + école", 5)],
+    "CUPGE": [("prépa + école d'ingé", 5)],
+    "Ecoles d'ingénieurs": [("école d'ingé", 5)],
+    "Ecoles de Commerce": [("école de commerce", 5)],
+    "DCG": [("DCG", 3)],
+    "DEUST": [("DEUST", 2)],
+    "D.E": [("diplôme d'État", 3)],
+    "Sciences po": [("Sciences Po", 5)],
+    "Formations des écoles nationales vétérinaires": [("école vétérinaire", 6)],
+    "PASS": [("études de santé", 5)],
+    "Formations d'ART": [("école d'art", 3)],
+}
+
+PRECISIONS_DUREE = {
+    "PASS": "5 ans pour sage-femme, 6 pour pharmacie ou dentaire, 9 à 11 pour médecin",
+    "Licence L.AS": "5 ans pour sage-femme, 6 pour pharmacie ou dentaire, 9 à 11 pour médecin, ou 3 ans de licence",
+    "Ecoles de Commerce": "de 3 ans (bachelor) à 5 ans (programme grande école)",
+    "Formations d'ART": "de 3 à 5 ans selon l'école",
+}
+
+
+def parcours(type_formation: str) -> list[tuple[str, int]]:
+    if type_formation == "Licence L.AS":
+        return _PARCOURS["PASS"]
+    for debut, etapes in _PARCOURS.items():
+        if type_formation == debut or type_formation.startswith(debut + " ") or type_formation.startswith(debut + "  "):
+            return etapes
+    return []
+
+
+def annee_bac_par_defaut(annee: int, mois: int) -> int:
+    """L'appli vise un élève de première : bac l'an prochain si on est avant septembre, sinon dans deux ans."""
+    return annee + 2 if mois >= 9 else annee + 1
+
+
+def annees_de_sortie(type_formation: str, annee_bac: int) -> str | None:
+    """« 2031 (licence) · 2033 (master) »."""
+    etapes = parcours(type_formation)
+    if not etapes:
+        return None
+    return " · ".join(f"{annee_bac + duree} ({nom})" for nom, duree in etapes)

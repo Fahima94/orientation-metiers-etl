@@ -34,6 +34,7 @@ def etat_base(connexion: sqlite3.Connection) -> dict[str, bool]:
         "specialites": _table_remplie(connexion, "specialite_formation"),
         "formations": _table_remplie(connexion, "formation"),
         "metiers": _table_remplie(connexion, "formation_metier"),
+        "insertion": _table_remplie(connexion, "insertion"),
     }
 
 

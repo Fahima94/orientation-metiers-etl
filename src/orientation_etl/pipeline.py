@@ -12,7 +12,7 @@ from . import load
 from .config import Settings
 from .http import HttpClient
 from .match import joindre
-from .sources import onisep, parcoursup, rncp, rome, specialites
+from .sources import insersup, onisep, parcoursup, rncp, rome, specialites
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +26,7 @@ class Resultat:
     jointures: int = 0
     revue: int = 0
     specialites: int = 0
+    insertion: int = 0
     compteurs: dict[str, int] = field(default_factory=dict)
 
 
@@ -105,6 +106,7 @@ def executer(settings: Settings, client: HttpClient, *, avec_rome_api: bool = Fa
         )
         exportees = load.exporter_revue(connexion, settings.data_dir / "revue_rapprochement.csv")
         nb_specialites = charger_specialites(settings, client, connexion)
+        nb_insertion = charger_insertion(settings, client, connexion)
     finally:
         connexion.close()
 
@@ -116,6 +118,7 @@ def executer(settings: Settings, client: HttpClient, *, avec_rome_api: bool = Fa
         jointures=len(jointures),
         revue=exportees,
         specialites=nb_specialites,
+        insertion=nb_insertion,
         compteurs=compteurs,
     )
 
@@ -127,6 +130,16 @@ def charger_specialites(settings: Settings, client: HttpClient, connexion) -> in
         return load.ecrire_specialites(connexion, specialites.lire(chemin))
     except Exception as exc:  # noqa: BLE001
         log.warning("Spécialités indisponibles (%s), on continue sans", exc)
+        return 0
+
+
+def charger_insertion(settings: Settings, client: HttpClient, connexion) -> int:
+    """InserSup : emploi et salaire des diplômés. Un bonus : son absence ne bloque jamais la chaîne."""
+    try:
+        chemin = insersup.telecharger(settings, client)
+        return load.ecrire_insertion(connexion, insersup.lire(chemin))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("InserSup indisponible (%s), on continue sans", exc)
         return 0
 
 

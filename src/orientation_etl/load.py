@@ -175,6 +175,28 @@ def ecrire_specialites(connexion: sqlite3.Connection, lignes: list[dict]) -> int
     return nombre
 
 
+COLONNES_INSERTION = [
+    "promo", "type_diplome", "code_diplome", "libelle_diplome", "nb_sortants_12", "tx_emploi_sal_12",
+    "salaire_median_12", "nb_sortants_18", "tx_emploi_sal_18", "tx_emploi_stable_18", "salaire_q1_18",
+    "salaire_median_18", "salaire_q3_18", "part_cadres_18", "secteur_1_18", "part_secteur_1_18",
+]
+
+
+def ecrire_insertion(connexion: sqlite3.Connection, lignes: list[dict]) -> int:
+    """Référence nationale InserSup : rechargée en bloc."""
+    if not lignes:
+        return 0
+    connexion.execute("DELETE FROM insertion")
+    nombre = _inserer(connexion, "insertion", COLONNES_INSERTION, lignes)
+    maintenant = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    connexion.execute(
+        "INSERT OR REPLACE INTO meta (cle, valeur, maj_le) VALUES (?, ?, ?)",
+        ("lignes_insertion", str(nombre), maintenant),
+    )
+    connexion.commit()
+    return nombre
+
+
 def exporter_revue(connexion: sqlite3.Connection, destination: Path) -> int:
     lignes = connexion.execute(
         "SELECT cod_aff_form, libelle, candidat_rncp, candidat_intitule, score, raison FROM revue_rapprochement WHERE traite = 0 ORDER BY score DESC"
@@ -199,6 +221,7 @@ def rapport_qualite(connexion: sqlite3.Connection) -> list[tuple[str, str]]:
         "Metiers ROME distincts": "SELECT COUNT(*) FROM metier",
         "Lignes en revue": "SELECT COUNT(*) FROM revue_rapprochement WHERE traite = 0",
         "Lignes specialites x formation": "SELECT COUNT(*) FROM specialite_formation",
+        "Lignes insertion (InserSup)": "SELECT COUNT(*) FROM insertion",
         "Couverture metier par formation (%)": "SELECT ROUND(100.0 * COUNT(DISTINCT cod_aff_form) / NULLIF((SELECT COUNT(*) FROM formation), 0), 1) FROM formation_metier",
     }
     resultat = []

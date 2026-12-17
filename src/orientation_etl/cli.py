@@ -27,7 +27,7 @@ def _configurer_journal(verbeux: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="orientation_etl", description="Chaine ETL orientation")
-    parser.add_argument("commande", choices=["all", "extract", "quality", "specialites"], help="all = chaine complete ; specialites = seulement les spécialités du bac")
+    parser.add_argument("commande", choices=["all", "extract", "quality", "specialites", "insersup", "rapide"], help="all = chaine complete ; specialites / insersup = une seule source ; rapide = specialites + insersup")
     parser.add_argument("--session", type=int, default=None, help="session Parcoursup (defaut : PSUP_SESSION)")
     parser.add_argument("--rome-api", action="store_true", help="utiliser l'API France Travail pour ROME")
     parser.add_argument("--db", default=None, help="chemin de la base SQLite")
@@ -58,19 +58,24 @@ def main(argv: list[str] | None = None) -> int:
             connexion.close()
         return 0
 
-    if arguments.commande == "specialites":
+    if arguments.commande in ("specialites", "insersup", "rapide"):
         from .load import connecter
-        from .pipeline import charger_specialites
+        from .pipeline import charger_insertion, charger_specialites
 
         settings.ensure_dirs()
         connexion = connecter(settings.db_path)
+        resultats = {}
         try:
-            nombre = charger_specialites(settings, client, connexion)
+            if arguments.commande in ("specialites", "rapide"):
+                resultats["Lignes specialites x formation"] = charger_specialites(settings, client, connexion)
+            if arguments.commande in ("insersup", "rapide"):
+                resultats["Lignes insertion (InserSup)"] = charger_insertion(settings, client, connexion)
         finally:
             connexion.close()
-        print(f"Lignes specialites x formation  {nombre}")
-        print(f"Base                            {settings.db_path}")
-        return 0 if nombre else 1
+        for libelle, nombre in resultats.items():
+            print(f"{libelle:<32} {nombre}")
+        print(f"{'Base':<32} {settings.db_path}")
+        return 0 if all(resultats.values()) else 1
 
     resultat = executer(settings, client, avec_rome_api=arguments.rome_api)
     print()
@@ -81,6 +86,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Jointures acceptees       {resultat.jointures}")
     print(f"Lignes a revoir           {resultat.revue}")
     print(f"Specialites x formation   {resultat.specialites}")
+    print(f"Insertion (InserSup)      {resultat.insertion}")
     print(f"Base                      {settings.db_path}")
     return 0
 

@@ -104,7 +104,7 @@ def test_listes_pour_les_menus(base):
     assert requetes.specialites_disponibles(base) == [MATHS, PC, SES]
     assert requetes.annees_specialites(base) == [2024]
     assert "Ensemble des bacheliers" not in requetes.types_de_formation(base)
-    assert requetes.etat_base(base) == {"specialites": True, "formations": False, "metiers": False}
+    assert requetes.etat_base(base) == {"specialites": True, "formations": False, "metiers": False, "insertion": False}
 
 
 def test_rechargement_remplace_sans_doublon(base):

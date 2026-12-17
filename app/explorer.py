@@ -13,12 +13,22 @@ from __future__ import annotations
 
 import os
 import sqlite3
+from datetime import date
 from pathlib import Path
 
 import streamlit as st
 
-from orientation_etl import requetes
-from orientation_etl.libelles import niveau_de_chances, sigles_du_texte, specialite_courte, sur_dix, type_lisible
+from orientation_etl import debouches, requetes
+from orientation_etl.libelles import (
+    PRECISIONS_DUREE,
+    annee_bac_par_defaut,
+    annees_de_sortie,
+    niveau_de_chances,
+    sigles_du_texte,
+    specialite_courte,
+    sur_dix,
+    type_lisible,
+)
 
 DB_PATH = Path(os.environ.get("DB_PATH", "./data/orientation.sqlite"))
 NB_CARTES = 6
@@ -49,7 +59,35 @@ def bouton_sigles(intitule: str) -> None:
                 st.markdown(f"**{sigle}** : {explication}")
 
 
-def carte_formation(ligne: dict) -> None:
+def ligne_recrutement(etape: dict) -> None:
+    """« Je me fais recruter ? » : ce qui est vraiment arrivé aux diplômés."""
+    texte = f"💼 **{sur_dix(etape['tx_emploi'])} sur 10** ont un emploi {etape['mois']} mois après"
+    if etape["salaire_median"]:
+        texte += f" · 💶 **{nombre(etape['salaire_median'])} €** net/mois"
+    st.markdown(f"*{etape['etape']}*  \n{texte}")
+    source = f"Diplômés {etape['promo_emploi']}"
+    if etape["promo_salaire"] and etape["promo_salaire"] != etape["promo_emploi"]:
+        source += f" (salaire : diplômés {etape['promo_salaire']})"
+    source += f" · {etape['libelle'].capitalize()} · France entière, emploi salarié"
+    st.caption(source)
+
+
+def bloc_sortie(type_formation: str, annee_bac: int, avec_insertion: bool) -> None:
+    sortie = annees_de_sortie(type_formation, annee_bac)
+    if sortie:
+        st.markdown(f"🎓 Tu sors vers **{sortie}**")
+        if type_formation in PRECISIONS_DUREE:
+            st.caption(f"Durée : {PRECISIONS_DUREE[type_formation]}.")
+    if not avec_insertion:
+        return
+    etapes = debouches.debouches_pour_type(base, type_formation)
+    for etape in etapes:
+        ligne_recrutement(etape)
+    if not etapes:
+        st.caption("💼 Pas encore de chiffres d'emploi publics pour cette voie.")
+
+
+def carte_formation(ligne: dict, annee_bac: int, avec_insertion: bool) -> None:
     with st.container(border=True):
         st.markdown(f"#### {type_lisible(ligne['type_formation'])}")
         st.markdown(f"👥 **{sur_dix(ligne['part_doublette_pct'])} élèves sur 10** comme toi l'ont demandée")
@@ -63,6 +101,8 @@ def carte_formation(ligne: dict) -> None:
             st.caption(f"📉 Tes spés font moins bien que la moyenne ({ligne['taux_proposition_tous_pct']:.0f} %)")
         if ligne["effectif_faible"]:
             st.caption("⚠️ Peu d'élèves concernés : à prendre avec des pincettes")
+        st.divider()
+        bloc_sortie(ligne["type_formation"], annee_bac, avec_insertion)
         bouton_sigles(ligne["type_formation"])
 
 
@@ -98,8 +138,19 @@ with onglet_spes:
         colonne_a, colonne_b = st.columns(2)
         specialite_a = colonne_a.selectbox("Spé 1", liste, format_func=specialite_courte, key="spe_a")
         specialite_b = colonne_b.selectbox("Spé 2", liste, index=min(1, len(liste) - 1), format_func=specialite_courte, key="spe_b")
-        annee = st.selectbox(
-            "Chiffres de l'année du bac",
+        aujourd_hui = date.today()
+        defaut_bac = annee_bac_par_defaut(aujourd_hui.year, aujourd_hui.month)
+        choix_bac = list(range(aujourd_hui.year, aujourd_hui.year + 4))
+        colonne_bac, colonne_annee = st.columns(2)
+        annee_bac = colonne_bac.selectbox(
+            "Ton année de bac",
+            choix_bac,
+            index=choix_bac.index(defaut_bac) if defaut_bac in choix_bac else 0,
+            key="annee_bac",
+            help="Pour savoir en quelle année tu sortiras diplômé·e.",
+        )
+        annee = colonne_annee.selectbox(
+            "Chiffres Parcoursup de",
             annees,
             key="annee",
             help="Les dernières données publiées sont les plus proches de ta situation.",
@@ -121,7 +172,7 @@ with onglet_spes:
             colonnes = st.columns(2)
             for rang, ligne in enumerate(premieres):
                 with colonnes[rang % 2]:
-                    carte_formation(ligne)
+                    carte_formation(ligne, annee_bac, etat["insertion"])
 
             autres = [l for l in lignes if l not in premieres]
             if autres:
@@ -238,10 +289,14 @@ with onglet_a_savoir:
 - Ce qu'ont fait les élèves des années d'avant : ce qu'ils ont demandé, ce qu'ils ont obtenu.
 - Les métiers auxquels une formation mène officiellement.
 
+#### D'où viennent les chiffres « je me fais recruter ? »
+Du ministère de l'Enseignement supérieur (InserSup) : la part des diplômés qui ont un emploi salarié en France 12 ou 18 mois après leur diplôme, et leur salaire net médian (la moitié gagne plus, la moitié moins). Ce sont de vrais diplômés, pas une estimation. Pour une licence, on montre aussi le master du même domaine : la plupart des étudiants continuent après la licence.
+
 #### Ce qu'elle ne te dit pas
 - **Tes** chances à toi : elles dépendent de ton dossier, de tes notes, de ta motivation. Pas d'une moyenne.
 - Si un métier va te plaire : pour ça, rien ne vaut une discussion avec quelqu'un qui le fait, un stage, une porte ouverte.
 - Les formations en apprentissage : Parcoursup les publie à part.
+- L'emploi après un BTS ou des études de santé : ces chiffres arrivent dans une prochaine version.
 
 #### À qui en parler
 Ton prof principal, le ou la Psy-EN de ton lycée, le CIO près de chez toi, et les journées portes ouvertes (souvent de janvier à mars).
