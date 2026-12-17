@@ -157,3 +157,42 @@ def formations_vers_metier(connexion: sqlite3.Connection, mot_metier: str, *, de
     if cle:
         lignes = [ligne for ligne in lignes if cle in _cle(ligne["metier"])]
     return lignes[:limite]
+
+
+# ------------------------------------------------------------------ Mon dossier
+def formations_pour_profil(
+    connexion: sqlite3.Connection,
+    rang_mention: int,
+    mot: str = "",
+    *,
+    departements: list[str] | None = None,
+    limite: int = 300,
+) -> list[dict]:
+    """Formations qui correspondent à la recherche, avec la part d'admis au profil comparable.
+
+    Triées de la plus accessible à la moins accessible pour ce profil. Les formations sans
+    information sur la mention des admis sont gardées en fin de liste, sans pastille.
+    """
+    from .libelles import part_admis_comparables
+
+    marques = ",".join("?" for _ in departements or [])
+    filtre_dep = f"AND departement_lib IN ({marques})" if departements else ""
+    lignes = _lignes(
+        connexion,
+        f"""
+        SELECT cod_aff_form, libelle, etablissement, commune, departement_lib AS departement,
+               latitude, longitude, nb_places, taux_acces, lien_parcoursup,
+               pct_sansmention, pct_ab, pct_b, pct_tb, pct_tbf, pct_bg
+        FROM formation
+        WHERE 1 = 1 {filtre_dep}
+        """,
+        tuple(departements or []),
+    )
+    cle = _cle(mot)
+    if cle:
+        mots = cle.split()
+        lignes = [l for l in lignes if all(m in _cle(f"{l['libelle']} {l['etablissement'] or ''} {l['commune'] or ''}") for m in mots)]
+    for ligne in lignes:
+        ligne["part_admis_comparables"] = part_admis_comparables(ligne, rang_mention)
+    lignes.sort(key=lambda l: (l["part_admis_comparables"] is None, -(l["part_admis_comparables"] or 0), -(l["taux_acces"] or 0)))
+    return lignes[:limite]

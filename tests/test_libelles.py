@@ -50,3 +50,26 @@ def test_salaire_horaire():
     assert salaire_horaire(2650) == 17.47  # 2 650 € net / 151,67 h
     assert fois_le_smic(17.47) == 1.8
     assert salaire_horaire(None) is None
+
+
+def test_mention_estimee_prudente():
+    from orientation_etl.libelles import mention_estimee
+
+    assert mention_estimee(15.2) == 2  # bien
+    assert mention_estimee(15.2, [12.5, 13.5]) == 1  # spés à 13 : on retient la plus prudente, assez bien
+    assert mention_estimee(16.0) == 3
+    assert mention_estimee(11.0) == 0
+    assert mention_estimee(9.5) is None
+
+
+def test_part_admis_comparables():
+    from orientation_etl.libelles import niveau_profil, part_admis_comparables
+
+    # vraie ligne : BUT GEII, IUT de Cachan, 2025 (35 / 45 / 17 / 3 / 0)
+    but = {"pct_sansmention": 35, "pct_ab": 45, "pct_b": 17, "pct_tb": 3, "pct_tbf": 0}
+    assert part_admis_comparables(but, 0) == 35.0
+    assert part_admis_comparables(but, 1) == 80.0
+    assert niveau_profil(80.0)[0] == "🟢"
+    assert niveau_profil(35.0)[0] == "🟡"
+    assert niveau_profil(3.0)[0] == "🔴"
+    assert part_admis_comparables({}, 2) is None

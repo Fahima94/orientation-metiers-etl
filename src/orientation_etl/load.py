@@ -15,12 +15,34 @@ SCHEMA = Path(__file__).resolve().parents[2] / "schema.sql"
 TABLES_REFERENCE = ("certification_rome", "certification", "metier", "onisep_formation_metier", "onisep_formation", "onisep_metier")
 
 
+# Colonnes ajoutées après la première version : une base existante les reçoit sans être recréée.
+COLONNES_AJOUTEES = {
+    "formation": [
+        ("pct_sansmention", "REAL"), ("pct_ab", "REAL"), ("pct_b", "REAL"), ("pct_tb", "REAL"),
+        ("pct_tbf", "REAL"), ("pct_mention_nonrenseignee", "REAL"), ("pct_bg", "REAL"),
+    ],
+    "insertion": [
+        ("secteur_2_18", "TEXT"), ("part_secteur_2_18", "REAL"), ("secteur_3_18", "TEXT"), ("part_secteur_3_18", "REAL"),
+    ],
+}
+
+
+def _migrer(connexion: sqlite3.Connection) -> None:
+    for table, colonnes in COLONNES_AJOUTEES.items():
+        existantes = {ligne[1] for ligne in connexion.execute(f"PRAGMA table_info({table})")}
+        for nom, type_sql in colonnes:
+            if nom not in existantes:
+                connexion.execute(f"ALTER TABLE {table} ADD COLUMN {nom} {type_sql}")
+    connexion.commit()
+
+
 def connecter(db_path: Path) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     connexion = sqlite3.connect(db_path)
     connexion.execute("PRAGMA journal_mode = WAL")
     connexion.execute("PRAGMA foreign_keys = ON")
     connexion.executescript(SCHEMA.read_text(encoding="utf-8"))
+    _migrer(connexion)
     return connexion
 
 
@@ -101,6 +123,7 @@ def ecrire(
             "contrat_etab", "cod_uai", "etablissement", "commune", "departement", "departement_lib", "region", "academie",
             "latitude", "longitude", "lien_parcoursup", "nb_places", "taux_acces", "pct_boursiers", "nb_voeux",
             "nb_propositions", "nb_admis", "rang_dernier_appele", "tension", "taux_acceptation",
+            "pct_sansmention", "pct_ab", "pct_b", "pct_tb", "pct_tbf", "pct_mention_nonrenseignee", "pct_bg",
         ],
         formations,
     )

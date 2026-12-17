@@ -68,3 +68,18 @@ def test_cartes_annee_de_sortie_et_recrutement(base):
     assert not app.exception
     assert "2031 (BUT)" in textes
     assert "**7 sur 10** ont un emploi 18 mois après" in textes  # BUT : 68,97 % à 18 mois, promo 2024
+
+
+def test_mon_dossier(base):
+    import sqlite3
+
+    connexion = sqlite3.connect(base)
+    connexion.execute("UPDATE formation SET pct_sansmention=35, pct_ab=45, pct_b=17, pct_tb=3, pct_tbf=0, latitude=48.79, longitude=2.33 WHERE cod_aff_form='1'")
+    connexion.commit()
+    connexion.close()
+    app = AppTest.from_file(APP, default_timeout=30).run()
+    app.slider(key="moyenne").set_value(13.0).run()
+    app.text_input(key="mot_dossier").input("informatique").run()
+    assert not app.exception
+    assert any("assez bien" in m.value for m in app.markdown)
+    assert len(app.dataframe) >= 1

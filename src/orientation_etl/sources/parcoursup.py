@@ -48,7 +48,31 @@ RENOMMAGE = {
     "acc_tot": "nb_admis",
     "ran_grp1": "rang_dernier_appele",
     "lien_form_psup": "lien_parcoursup",
+    # Profil des admis néo-bacheliers selon la mention au bac (en %)
+    "pct_sansmention": "pct_sansmention",
+    "pct_ab": "pct_ab",
+    "pct_b": "pct_b",
+    "pct_tb": "pct_tb",
+    "pct_tbf": "pct_tbf",
+    "pct_mention_nonrenseignee": "pct_mention_nonrenseignee",
+    "pct_bg": "pct_bg",
+    "g_olocalisation_des_formations": "geolocalisation",
 }
+
+CHAMPS_POURCENTAGE = ("pct_boursiers", "pct_sansmention", "pct_ab", "pct_b", "pct_tb", "pct_tbf", "pct_mention_nonrenseignee", "pct_bg")
+
+
+def _coordonnees(valeur) -> tuple[float | None, float | None]:
+    """« 48.8466, 2.49145 » (export CSV) ou {"lat": .., "lon": ..} (export JSON)."""
+    if isinstance(valeur, dict):
+        return _reel(valeur.get("lat")), _reel(valeur.get("lon"))
+    if isinstance(valeur, str) and "," in valeur:
+        latitude, _, longitude = valeur.partition(",")
+        try:
+            return float(latitude.strip()), float(longitude.strip())
+        except ValueError:
+            return None, None
+    return None, None
 
 
 def _entier(value) -> int | None:
@@ -121,7 +145,9 @@ def lire_voeux(path: Path, session: int) -> list[dict]:
                 continue
             for champ in ("nb_places", "taux_acces", "nb_voeux", "nb_propositions", "nb_admis", "rang_dernier_appele"):
                 ligne[champ] = _entier(ligne.get(champ))
-            ligne["pct_boursiers"] = _reel(ligne.get("pct_boursiers"))
+            for champ in CHAMPS_POURCENTAGE:
+                ligne[champ] = _reel(ligne.get(champ))
+            ligne["latitude"], ligne["longitude"] = _coordonnees(ligne.pop("geolocalisation", None))
 
             places, voeux, props, admis = (ligne.get("nb_places"), ligne.get("nb_voeux"), ligne.get("nb_propositions"), ligne.get("nb_admis"))
             ligne["tension"] = round(voeux / places, 3) if places and voeux else None

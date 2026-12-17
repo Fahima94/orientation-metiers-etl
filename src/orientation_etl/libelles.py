@@ -158,3 +158,53 @@ def fois_le_smic(salaire_horaire_net: float | None) -> float | None:
     if not salaire_horaire_net:
         return None
     return round(salaire_horaire_net / SMIC_NET_HORAIRE, 1)
+
+
+# Mentions du bac, de la plus basse à la plus haute, avec la colonne Parcoursup correspondante.
+MENTIONS = [
+    ("sans mention", "pct_sansmention", 10),
+    ("assez bien", "pct_ab", 12),
+    ("bien", "pct_b", 14),
+    ("très bien", "pct_tb", 16),
+    ("très bien avec félicitations", "pct_tbf", 18),
+]
+
+
+def mention_estimee(moyenne_generale: float, moyennes_specialites: list[float] | None = None) -> int | None:
+    """Rang de mention (0 = sans mention … 4 = félicitations) à partir des moyennes, de façon prudente.
+
+    Parcoursup regarde le dossier (notes de première et de terminale), et les formations
+    pèsent souvent davantage les spécialités. On retient donc la plus basse entre la moyenne
+    générale et la moyenne des spécialités : mieux vaut se sous-estimer que se surestimer.
+    """
+    retenue = moyenne_generale
+    if moyennes_specialites:
+        retenue = min(retenue, sum(moyennes_specialites) / len(moyennes_specialites))
+    if retenue < 10:
+        return None
+    rang = 0
+    for indice, (_, _, seuil) in enumerate(MENTIONS):
+        if retenue >= seuil:
+            rang = indice
+    return rang
+
+
+def part_admis_comparables(formation: dict, rang_mention: int) -> float | None:
+    """Part des admis néo-bacheliers dont la mention était égale ou inférieure à la mienne."""
+    parts = [formation.get(colonne) for _, colonne, _ in MENTIONS]
+    connues = [p for p in parts if p is not None]
+    total = sum(connues)
+    if not connues or total <= 0:
+        return None
+    return round(100 * sum(p or 0 for p in parts[: rang_mention + 1]) / total, 1)
+
+
+def niveau_profil(part: float | None) -> tuple[str, str]:
+    """Pastille + mots simples sur la ressemblance avec les admis. Pas une probabilité d'admission."""
+    if part is None:
+        return "⚪", "Pas assez de données"
+    if part >= 50:
+        return "🟢", "Profil proche de la majorité des admis"
+    if part >= 20:
+        return "🟡", "Possible : une partie des admis avait ton profil"
+    return "🔴", "Les admis avaient surtout de meilleures mentions"

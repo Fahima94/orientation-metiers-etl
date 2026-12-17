@@ -9,8 +9,9 @@ Le projet est parti d'une question très concrète, celle d'un élève de premi�
 | Écran | Question du lycéen | Source |
 |---|---|---|
 | 1 · Mes spécialités | Avec ma doublette, quelles formations demandent les élèves comme moi, et avec quelles chances ? En quelle année j'en sors ? **Je me fais recruter ?** | Parcoursup × spécialités, InserSup (MESR) |
-| 2 · Les formations | Où est cette formation, combien de places, quel taux d'accès ? | Parcoursup, vœux et réponses |
-| 3 · Les métiers | Vers quels métiers mène-t-elle ? Je vise un métier : quelles formations y mènent ? | ONISEP, RNCP, ROME |
+| 2 · Mon dossier | Avec mes moyennes, quelles écoles ont admis des élèves au profil comme le mien ? Sur une carte. | Parcoursup, profil des admis par mention |
+| 3 · Les formations | Où est cette formation, combien de places, quel taux d'accès ? | Parcoursup, vœux et réponses |
+| 4 · Les métiers | Vers quels métiers mène-t-elle ? Je vise un métier : quelles formations y mènent ? | ONISEP, RNCP, ROME |
 
 L'application est pensée pour un lycéen sur son téléphone : des cartes plutôt que des tableaux, « 7 élèves sur 10 » plutôt que « 73,7 % », des repères en couleur (🟢 ça passe souvent, 🟡 ça dépend du dossier, 🔴 c'est serré), les noms de spés qu'on dit au lycée (Maths, SES, HGGSP) et un bouton « C'est quoi ? » sur chaque sigle (L.AS, CPGE, BUT…).
 
@@ -152,6 +153,12 @@ python -m pytest -q
 ```
 
 Les tests couvrent la normalisation des libellés (dont le retrait des préfixes de filière comme « BTS - Services - »), les trois étages du rapprochement (y compris un code RNCP valant 0 chez l'ONISEP, qui ne doit jamais produire de jointure), la lecture des spécialités sur de vraies lignes de l'API, les calculs de la vue, les requêtes de l'application et un test de démarrage de l'application elle-même.
+
+## « Mon dossier » : comment c'est calculé, et ce que ce n'est pas
+
+1. Les moyennes saisies donnent une **mention estimée**, de façon prudente : on retient la plus basse entre la moyenne générale et la moyenne des spécialités (10, 12, 14, 16, 18 : seuils des mentions du bac).
+2. Pour chaque formation, Parcoursup publie la répartition des admis néo-bacheliers par mention. L'app calcule la **part des admis dont la mention était égale ou inférieure** : 🟢 50 % et plus, 🟡 de 20 à 50 %, 🔴 moins de 20 %.
+3. **Ce n'est pas une probabilité d'admission**, et l'écran le dit : Parcoursup examine le dossier complet (notes de première et de terminale, appréciations, projet), et la mention au bac n'est connue qu'après les résultats.
 
 ## « Je me fais recruter ? » : comment c'est relié
 

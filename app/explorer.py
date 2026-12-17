@@ -23,7 +23,10 @@ from orientation_etl.libelles import (
     PRECISIONS_DUREE,
     SMIC_DATE,
     annee_bac_par_defaut,
+    MENTIONS,
     fois_le_smic,
+    mention_estimee,
+    niveau_profil,
     salaire_horaire,
     annees_de_sortie,
     niveau_de_chances,
@@ -136,9 +139,11 @@ if not DB_PATH.exists():
 base = connexion(str(DB_PATH))
 etat = requetes.etat_base(base)
 
-onglet_spes, onglet_formations, onglet_metiers, onglet_a_savoir = st.tabs(
-    ["🎯 Mes spés", "🏫 Formations", "💼 Métiers", "💡 À savoir"]
+onglet_spes, onglet_dossier, onglet_formations, onglet_metiers, onglet_a_savoir = st.tabs(
+    ["🎯 Mes spés", "📝 Mon dossier", "🏫 Formations", "💼 Métiers", "💡 À savoir"]
 )
+
+COULEURS_PROFIL = {"🟢": "#16A34A", "🟡": "#EAB308", "🔴": "#DC2626", "⚪": "#9CA3AF"}
 
 # ------------------------------------------------------------------ 1. Mes spés
 with onglet_spes:
@@ -218,7 +223,84 @@ with onglet_spes:
             if inverse:
                 st.caption("Les 5 duos de spés qui ont le plus souvent reçu une proposition (au moins 30 élèves).")
 
-# ------------------------------------------------------------------ 2. Formations
+# ------------------------------------------------------------------ 2. Mon dossier
+with onglet_dossier:
+    if not etat["formations"]:
+        st.info("Pas encore de formations Parcoursup. Lance `python -m orientation_etl all`.")
+    else:
+        st.markdown("##### Tes moyennes 👇")
+        moyenne = st.slider("Moyenne générale", 8.0, 20.0, 13.0, 0.5, key="moyenne")
+        avec_spes = st.toggle("J'ajoute mes moyennes de spé", value=True, key="avec_spes")
+        spes = []
+        if avec_spes:
+            colonne_1, colonne_2 = st.columns(2)
+            spes = [
+                colonne_1.slider("Spé 1", 8.0, 20.0, 13.0, 0.5, key="moy_spe_1"),
+                colonne_2.slider("Spé 2", 8.0, 20.0, 13.0, 0.5, key="moy_spe_2"),
+            ]
+        rang = mention_estimee(moyenne, spes)
+        if rang is None:
+            st.warning("Sous 10 de moyenne, on ne peut pas estimer de mention. Parles-en avec ton prof principal : il y a des voies pour toi.")
+        else:
+            st.markdown(f"🎓 Avec ces notes, ta mention estimée : **{MENTIONS[rang][0]}**")
+            st.caption(
+                "Estimation prudente : on retient la plus basse entre ta moyenne générale et celle de tes spés, "
+                "parce que les formations regardent beaucoup tes spés."
+            )
+
+            st.markdown("##### Où chercher ?")
+            colonne_mot, colonne_dep = st.columns([3, 2])
+            mot = colonne_mot.text_input("Une formation, une école ou une ville", placeholder="ex. BUT informatique, licence droit, prépa", key="mot_dossier")
+            deps = colonne_dep.multiselect("Départements", requetes.departements(base), key="deps_dossier", placeholder="Toute la France")
+            if not mot and not deps:
+                st.caption("Tape une formation ou choisis au moins un département pour voir les écoles.")
+            else:
+                resultats = requetes.formations_pour_profil(base, rang, mot, departements=deps or None)
+                if not resultats:
+                    st.caption("Rien trouvé. Essaie un mot plus court ou un autre département.")
+                else:
+                    for ligne in resultats:
+                        ligne["pastille"], ligne["verdict"] = niveau_profil(ligne["part_admis_comparables"])
+                    sur_carte = [r for r in resultats if r["latitude"] is not None and r["longitude"] is not None]
+                    if sur_carte:
+                        st.map(
+                            [{"lat": r["latitude"], "lon": r["longitude"], "couleur": COULEURS_PROFIL[r["pastille"]]} for r in sur_carte],
+                            latitude="lat",
+                            longitude="lon",
+                            color="couleur",
+                            size=60,
+                        )
+                    st.caption("🟢 Profil proche de la majorité des admis · 🟡 Possible · 🔴 Les admis avaient surtout de meilleures mentions")
+                    st.dataframe(
+                        [
+                            {
+                                "": r["pastille"],
+                                "Admis avec ton profil ou moins": None if r["part_admis_comparables"] is None else f"{sur_dix(r['part_admis_comparables'])} sur 10",
+                                "Taux d'accès": r["taux_acces"],
+                                "Formation": r["libelle"],
+                                "Où": f"{r['etablissement'] or ''}, {r['commune'] or ''}".strip(", "),
+                                "Places": r["nb_places"],
+                                "Fiche": r["lien_parcoursup"],
+                            }
+                            for r in resultats
+                        ],
+                        hide_index=True,
+                        width="stretch",
+                        column_config={
+                            "": st.column_config.TextColumn(width="small"),
+                            "Admis avec ton profil ou moins": st.column_config.TextColumn(width="small", help="Parmi les admis néo-bacheliers de l'an dernier, combien avaient une mention égale ou inférieure à la tienne."),
+                            "Taux d'accès": st.column_config.NumberColumn(format="%d %%", width="small", help="Part des candidats qui ont reçu une proposition."),
+                            "Formation": st.column_config.TextColumn(width="large"),
+                            "Fiche": st.column_config.LinkColumn(display_text="Parcoursup ↗"),
+                        },
+                    )
+                    st.info(
+                        "**Ce n'est pas ta probabilité d'être pris·e.** C'est le profil des admis de l'an dernier, "
+                        "selon leur mention au bac. Ta lettre, ton projet, tes notes de première et de terminale et "
+                        "tes appréciations comptent aussi. Vise un mélange de 🟢, 🟡 et un ou deux 🔴 qui te font rêver."
+                    )
+
+# ------------------------------------------------------------------ 3. Formations
 with onglet_formations:
     if not etat["formations"]:
         st.info("Pas encore de formations Parcoursup. Lance `python -m orientation_etl all`.")
@@ -260,7 +342,7 @@ with onglet_formations:
                 else:
                     st.caption("Pas encore de métier rattaché avec assez de certitude pour cette formation.")
 
-# ------------------------------------------------------------------ 3. Métiers
+# ------------------------------------------------------------------ 4. Métiers
 with onglet_metiers:
     if not etat["metiers"]:
         st.info("Pas encore de lien formation → métier. Lance `python -m orientation_etl all`.")

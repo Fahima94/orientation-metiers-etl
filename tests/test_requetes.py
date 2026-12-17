@@ -56,3 +56,14 @@ def test_formations_vers_un_metier(base):
 
 def test_etat_base(base):
     assert requetes.etat_base(base) == {"specialites": False, "formations": True, "metiers": True, "insertion": False}
+
+
+def test_formations_pour_profil(base):
+    base.execute("UPDATE formation SET pct_sansmention=35, pct_ab=45, pct_b=17, pct_tb=3, pct_tbf=0, latitude=48.79, longitude=2.33 WHERE cod_aff_form='1'")
+    base.execute("UPDATE formation SET pct_sansmention=5, pct_ab=10, pct_b=35, pct_tb=40, pct_tbf=10 WHERE cod_aff_form='2'")
+    resultats = requetes.formations_pour_profil(base, 1)  # mention assez bien
+    assert [r["cod_aff_form"] for r in resultats] == ["1", "2"]
+    assert resultats[0]["part_admis_comparables"] == 80.0
+    assert resultats[1]["part_admis_comparables"] == 15.0
+    assert requetes.formations_pour_profil(base, 1, departements=["Val-de-Marne"])[0]["cod_aff_form"] == "2"
+    assert requetes.formations_pour_profil(base, 1, "lycee")[0]["cod_aff_form"] == "2"

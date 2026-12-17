@@ -41,7 +41,15 @@ CREATE TABLE IF NOT EXISTS formation (
     nb_admis            INTEGER,
     rang_dernier_appele INTEGER,
     tension             REAL,          -- nb_voeux / nb_places
-    taux_acceptation    REAL           -- nb_admis / nb_propositions
+    taux_acceptation    REAL,          -- nb_admis / nb_propositions
+    -- Profil des admis néo-bacheliers selon la mention au bac (en %)
+    pct_sansmention     REAL,
+    pct_ab              REAL,
+    pct_b               REAL,
+    pct_tb              REAL,
+    pct_tbf             REAL,
+    pct_mention_nonrenseignee REAL,
+    pct_bg              REAL           -- part de bacheliers généraux parmi les admis néo-bacheliers
 );
 
 CREATE INDEX IF NOT EXISTS idx_formation_libelle ON formation(session, libelle);
