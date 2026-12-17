@@ -24,10 +24,15 @@ DATASET_VOEUX = "fr-esr-parcoursup"
 DATASET_CARTO = "fr-esr-cartographie_formations_parcoursup"
 
 # Colonnes utiles, avec repli sur les variantes de nommage rencontrees d'une session a l'autre.
+# L'ORDRE COMPTE : pour une meme cible, la premiere colonne presente gagne.
+# « lib_for_voe_ins » est le nom precis de la formation (« BTS - Production - Cybersecurite... ») ;
+# « form_lib_voe_acc » n'est que la categorie (« Formations des ecoles d'ingenieurs ») et ne sert
+# qu'en repli : la prendre en premier donnait le meme libelle a des milliers de formations,
+# ce qui cassait la recherche et tout rapprochement avec l'ONISEP.
 RENOMMAGE = {
     "cod_aff_form": "cod_aff_form",
-    "form_lib_voe_acc": "libelle",
     "lib_for_voe_ins": "libelle",
+    "form_lib_voe_acc": "libelle",
     "fil_lib_voe_acc": "libelle_detaillee",
     "lib_comp_voe_ins": "filiere_detaillee",
     "fili": "filiere",
