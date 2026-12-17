@@ -47,7 +47,7 @@ def test_application_demarre_et_affiche_la_doublette(base):
 
 def test_recherche_de_metier(base):
     app = AppTest.from_file(APP, default_timeout=30).run()
-    app.text_input[1].input("developpement").run()
+    app.text_input(key="mot_metier").input("developpement").run()
     assert not app.exception
 
 

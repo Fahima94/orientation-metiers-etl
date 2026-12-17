@@ -12,6 +12,8 @@ Le projet est parti d'une question très concrète, celle d'un élève de premi�
 | 2 · Les formations | Où est cette formation, combien de places, quel taux d'accès ? | Parcoursup, vœux et réponses |
 | 3 · Les métiers | Vers quels métiers mène-t-elle ? Je vise un métier : quelles formations y mènent ? | ONISEP, RNCP, ROME |
 
+L'application est pensée pour un lycéen sur son téléphone : des cartes plutôt que des tableaux, « 7 élèves sur 10 » plutôt que « 73,7 % », des repères en couleur (🟢 ça passe souvent, 🟡 ça dépend du dossier, 🔴 c'est serré), les noms de spés qu'on dit au lycée (Maths, SES, HGGSP) et un bouton « C'est quoi ? » sur chaque sigle (L.AS, CPGE, BUT…).
+
 ### Exemple réel : Mathématiques + Physique-Chimie, bac 2024
 
 83 495 élèves avaient cette doublette. Parmi eux :
@@ -167,6 +169,7 @@ src/orientation_etl/
   match.py                     les trois étages de rapprochement
   load.py                      écriture SQLite, méta, export de la revue
   requetes.py                  requêtes de lecture de l'application, testables sans Streamlit
+  libelles.py                  mots simples : noms courts des spés, sigles expliqués, niveaux de chances
   pipeline.py                  orchestration extract -> transform -> load
   cli.py                       point d'entrée
   sources/parcoursup.py
