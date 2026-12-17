@@ -88,7 +88,7 @@ with onglet_specialites:
             st.dataframe(
                 tableau,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
                 column_config={
                     "Élèves de ma doublette qui l'ont demandée": st.column_config.ProgressColumn(format="%.0f %%", min_value=0, max_value=100),
                     "Mes chances d'avoir une proposition": st.column_config.ProgressColumn(format="%.0f %%", min_value=0, max_value=100),
@@ -115,7 +115,7 @@ with onglet_specialites:
                     for l in inverse
                 ],
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
                 column_config={
                     "Chances d'avoir une proposition": st.column_config.ProgressColumn(format="%.0f %%", min_value=0, max_value=100),
                     "Moyenne tous profils": st.column_config.NumberColumn(format="%.0f %%"),
@@ -147,7 +147,7 @@ with onglet_formations:
                 for r in resultats
             ],
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
             column_config={
                 "Taux d'accès": st.column_config.NumberColumn(format="%d %%", help="Part des candidats qui ont reçu une proposition (Parcoursup)."),
                 "Vœux par place": st.column_config.NumberColumn(format="%.1f"),
@@ -190,7 +190,7 @@ with onglet_metiers:
                     for r in resultats
                 ],
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
                 column_config={
                     "Taux d'accès": st.column_config.NumberColumn(format="%d %%"),
                     "Parcoursup": st.column_config.LinkColumn(display_text="Voir la fiche"),
