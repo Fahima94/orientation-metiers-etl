@@ -59,7 +59,7 @@ Sans cette chaîne, on ne peut rien joindre. Avec elle, la jointure reste probab
 |---|---|---|---|
 | Parcoursup, vœux et réponses des établissements | capacité, vœux, propositions, admis, taux d'accès, part de boursiers, rang du dernier appelé | API Opendatasoft du MESR, sans clé | Licence Ouverte 2.0 |
 | Parcoursup, cartographie des formations | codes internes gta/gti, libellé court | idem | Licence Ouverte 2.0 |
-| InserSup, insertion des diplômés (MESR-SIES) | taux d'emploi salarié en France, emploi stable, salaire net médian, part de cadres, 1er secteur, à 12 et 18 mois, niveau national | idem, mis à jour chaque semestre | Licence Ouverte 2.0 |
+| InserSup, insertion des diplômés (MESR-SIES) | taux d'emploi salarié en France, emploi stable (CDI ou fonction publique), salaire net médian primes incluses, part de cadres, 3 premiers secteurs employeurs, à 12 et 18 mois, niveau national | idem, mis à jour chaque semestre | Licence Ouverte 2.0 |
 | Parcoursup, propositions selon les spécialités | vœux, propositions, acceptations par doublette et type de formation, bacs 2021 à 2024 | idem | Licence Ouverte 2.0 |
 | ONISEP, formations initiales en France | type, libellé, code RNCP, code scolarité, identifiant FOR. | CSV publié sur data.gouv.fr | Licence Ouverte / ODbL selon le jeu |
 | ONISEP, métiers | libellé métier, code ROME, identifiant MET. | CSV | idem |

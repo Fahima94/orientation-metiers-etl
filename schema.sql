@@ -204,12 +204,16 @@ CREATE TABLE IF NOT EXISTS insertion (
     salaire_median_12   INTEGER,
     nb_sortants_18      INTEGER,
     tx_emploi_sal_18    REAL,               -- % de sortants en emploi salarié en France à 18 mois
-    tx_emploi_stable_18 REAL,               -- % d'emplois stables parmi ces emplois
-    salaire_q1_18       INTEGER,            -- salaire net mensuel, équivalent temps plein
+    tx_emploi_stable_18 REAL,               -- % d'emplois stables (CDI ou fonction publique) parmi les salariés
+    salaire_q1_18       INTEGER,            -- salaire net mensuel, primes incluses, équivalent temps plein
     salaire_median_18   INTEGER,
     salaire_q3_18       INTEGER,
     part_cadres_18      REAL,
-    secteur_1_18        TEXT,
+    secteur_1_18        TEXT,               -- secteur d'activité de l'employeur (code NAF et libellé)
     part_secteur_1_18   REAL,
+    secteur_2_18        TEXT,
+    part_secteur_2_18   REAL,
+    secteur_3_18        TEXT,
+    part_secteur_3_18   REAL,
     PRIMARY KEY (promo, type_diplome, code_diplome)
 );

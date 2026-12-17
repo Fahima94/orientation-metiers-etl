@@ -139,3 +139,22 @@ def annees_de_sortie(type_formation: str, annee_bac: int) -> str | None:
     if not etapes:
         return None
     return " · ".join(f"{annee_bac + duree} ({nom})" for nom, duree in etapes)
+
+
+# SMIC net horaire indicatif au 1er décembre 2026 (décret n° 2026-1082 : 12,51 € brut). À mettre à jour.
+SMIC_NET_HORAIRE = 9.90
+SMIC_DATE = "décembre 2026"
+HEURES_MOIS_35H = 151.67
+
+
+def salaire_horaire(salaire_mensuel_net: int | None) -> float | None:
+    """Salaire net de l'heure sur une base 35 h (151,67 h par mois). Les salaires InserSup sont en équivalent temps plein."""
+    if not salaire_mensuel_net:
+        return None
+    return round(salaire_mensuel_net / HEURES_MOIS_35H, 2)
+
+
+def fois_le_smic(salaire_horaire_net: float | None) -> float | None:
+    if not salaire_horaire_net:
+        return None
+    return round(salaire_horaire_net / SMIC_NET_HORAIRE, 1)

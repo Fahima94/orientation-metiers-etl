@@ -95,3 +95,10 @@ def test_rien_plutot_qu_un_chiffre_faux(base):
     assert debouches.debouches_pour_type(base, "Licence L.AS") == []
     assert debouches.debouches_pour_type(base, "Licence Histoire") == []  # absent de la base de test
     assert debouches.debouches_pour_type(base, "Ecoles d'ingénieurs") == []  # type absent de la base de test
+
+
+def test_qui_embauche_et_stabilite(base):
+    master = debouches.debouches_pour_type(base, "Licence Informatique")[1]
+    assert master["tx_emploi_stable"] == 86.94  # promo 2024
+    assert master["secteurs"][0] == ("Programmation, conseil et autres activités informatiques", 50.12)
+    assert master["promo_secteurs"] == 2023

@@ -42,3 +42,11 @@ def test_annees_de_sortie():
     assert annees_de_sortie("D.E  social", 2028) == "2031 (diplôme d'État)"
     assert annees_de_sortie("Licence L.AS", 2028) == "2033 (études de santé)"
     assert annees_de_sortie("Autres formations", 2028) is None
+
+
+def test_salaire_horaire():
+    from orientation_etl.libelles import fois_le_smic, salaire_horaire
+
+    assert salaire_horaire(2650) == 17.47  # 2 650 € net / 151,67 h
+    assert fois_le_smic(17.47) == 1.8
+    assert salaire_horaire(None) is None

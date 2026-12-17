@@ -65,6 +65,11 @@ VOIES = {
 }
 
 
+def libelle_secteur(naf: str) -> str:
+    """« 620 - Programmation, conseil et autres activités informatiques » -> « Programmation, conseil… »."""
+    return naf.split(" - ", 1)[1].strip() if " - " in naf else naf.strip()
+
+
 def _sans_domaine(libelle: str) -> str:
     """« SCIENCES, TECHNOLOGIES, SANTE : INFORMATIQUE » -> « INFORMATIQUE »."""
     return libelle.split(" : ", 1)[1] if " : " in libelle else libelle
@@ -122,6 +127,13 @@ def resume(lignes: list[dict], etape: str) -> dict | None:
         return None
     a_18_mois = emploi.get("tx_emploi_sal_18") is not None
     salaire = _plus_recent(lignes, "salaire_median_18")
+    secteurs_ligne = _plus_recent(lignes, "secteur_1_18")
+    secteurs = []
+    if secteurs_ligne:
+        for rang in (1, 2, 3):
+            libelle, part = secteurs_ligne.get(f"secteur_{rang}_18"), secteurs_ligne.get(f"part_secteur_{rang}_18")
+            if libelle:
+                secteurs.append((libelle_secteur(libelle), part))
     return {
         "etape": etape,
         "libelle": emploi["libelle_diplome"],
@@ -135,6 +147,8 @@ def resume(lignes: list[dict], etape: str) -> dict | None:
         "promo_salaire": salaire["promo"] if salaire else None,
         "part_cadres": salaire.get("part_cadres_18") if salaire else None,
         "secteur": salaire.get("secteur_1_18") if salaire else None,
+        "secteurs": secteurs,
+        "promo_secteurs": secteurs_ligne["promo"] if secteurs_ligne else None,
     }
 
 

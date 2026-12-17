@@ -179,6 +179,7 @@ COLONNES_INSERTION = [
     "promo", "type_diplome", "code_diplome", "libelle_diplome", "nb_sortants_12", "tx_emploi_sal_12",
     "salaire_median_12", "nb_sortants_18", "tx_emploi_sal_18", "tx_emploi_stable_18", "salaire_q1_18",
     "salaire_median_18", "salaire_q3_18", "part_cadres_18", "secteur_1_18", "part_secteur_1_18",
+    "secteur_2_18", "part_secteur_2_18", "secteur_3_18", "part_secteur_3_18",
 ]
 
 

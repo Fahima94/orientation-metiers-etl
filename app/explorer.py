@@ -21,7 +21,10 @@ import streamlit as st
 from orientation_etl import debouches, requetes
 from orientation_etl.libelles import (
     PRECISIONS_DUREE,
+    SMIC_DATE,
     annee_bac_par_defaut,
+    fois_le_smic,
+    salaire_horaire,
     annees_de_sortie,
     niveau_de_chances,
     sigles_du_texte,
@@ -61,14 +64,25 @@ def bouton_sigles(intitule: str) -> None:
 
 def ligne_recrutement(etape: dict) -> None:
     """« Je me fais recruter ? » : ce qui est vraiment arrivé aux diplômés."""
-    texte = f"💼 **{sur_dix(etape['tx_emploi'])} sur 10** ont un emploi {etape['mois']} mois après"
+    lignes = [f"💼 **{sur_dix(etape['tx_emploi'])} sur 10** ont un emploi {etape['mois']} mois après"]
+    if etape["tx_emploi_stable"] is not None:
+        lignes.append(f"🔒 **{sur_dix(etape['tx_emploi_stable'])} sur 10** de ces emplois sont stables (CDI ou fonction publique)")
     if etape["salaire_median"]:
-        texte += f" · 💶 **{nombre(etape['salaire_median'])} €** net/mois"
-    st.markdown(f"*{etape['etape']}*  \n{texte}")
+        horaire = salaire_horaire(etape["salaire_median"])
+        lignes.append(
+            f"💶 **{nombre(etape['salaire_median'])} €** net/mois, soit ≈ **{horaire:.2f} €** de l'heure".replace(".", ",")
+            + f" ({fois_le_smic(horaire):.1f} × le SMIC)".replace(".", ",")
+        )
+    if etape["secteurs"]:
+        qui = ", ".join(f"{nom.lower()} ({part:.0f} %)" if part else nom.lower() for nom, part in etape["secteurs"])
+        lignes.append(f"🏢 Qui embauche : {qui}")
+    st.markdown(f"*{etape['etape']}*  \n" + "  \n".join(lignes))
     source = f"Diplômés {etape['promo_emploi']}"
     if etape["promo_salaire"] and etape["promo_salaire"] != etape["promo_emploi"]:
         source += f" (salaire : diplômés {etape['promo_salaire']})"
-    source += f" · {etape['libelle'].capitalize()} · France entière, emploi salarié"
+    source += f" · {etape['libelle'].capitalize()} · France entière, emploi salarié."
+    if etape["salaire_median"]:
+        source += f" Salaire médian, primes incluses ; à l'heure sur une base 35 h (les cadres font souvent plus) ; SMIC de {SMIC_DATE}."
     st.caption(source)
 
 
@@ -290,13 +304,14 @@ with onglet_a_savoir:
 - Les métiers auxquels une formation mène officiellement.
 
 #### D'où viennent les chiffres « je me fais recruter ? »
-Du ministère de l'Enseignement supérieur (InserSup) : la part des diplômés qui ont un emploi salarié en France 12 ou 18 mois après leur diplôme, et leur salaire net médian (la moitié gagne plus, la moitié moins). Ce sont de vrais diplômés, pas une estimation. Pour une licence, on montre aussi le master du même domaine : la plupart des étudiants continuent après la licence.
+Du ministère de l'Enseignement supérieur (InserSup) : la part des diplômés qui ont un emploi salarié en France 12 ou 18 mois après leur diplôme, la part de ces emplois qui sont stables (CDI ou fonction publique), leur salaire net médian primes incluses (la moitié gagne plus, la moitié moins) et les secteurs qui les embauchent. Le salaire à l'heure est calculé sur 35 h par semaine. Ce sont de vrais diplômés, pas une estimation. Pour une licence, on montre aussi le master du même domaine : la plupart des étudiants continuent après la licence.
 
 #### Ce qu'elle ne te dit pas
 - **Tes** chances à toi : elles dépendent de ton dossier, de tes notes, de ta motivation. Pas d'une moyenne.
 - Si un métier va te plaire : pour ça, rien ne vaut une discussion avec quelqu'un qui le fait, un stage, une porte ouverte.
 - Les formations en apprentissage : Parcoursup les publie à part.
 - L'emploi après un BTS ou des études de santé : ces chiffres arrivent dans une prochaine version.
+- Public ou privé, grande entreprise ou PME, horaires décalés : pas encore dans les données publiques par formation.
 
 #### À qui en parler
 Ton prof principal, le ou la Psy-EN de ton lycée, le CIO près de chez toi, et les journées portes ouvertes (souvent de janvier à mars).

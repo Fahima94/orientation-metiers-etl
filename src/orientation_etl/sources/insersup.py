@@ -51,6 +51,10 @@ CHAMPS = {
     "part_cadres_18": ("part_cadres_18", float),
     "naf_top1_18": ("secteur_1_18", str),
     "part_top1_18": ("part_secteur_1_18", float),
+    "naf_top2_18": ("secteur_2_18", str),
+    "part_top2_18": ("part_secteur_2_18", float),
+    "naf_top3_18": ("secteur_3_18", str),
+    "part_top3_18": ("part_secteur_3_18", float),
 }
 
 # Valeurs qui veulent dire « pas de donnée » dans ce jeu.
