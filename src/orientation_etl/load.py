@@ -155,6 +155,26 @@ def _ecrire_meta(connexion: sqlite3.Connection, formations: list[dict], version_
     )
 
 
+def ecrire_specialites(connexion: sqlite3.Connection, lignes: list[dict]) -> int:
+    """Table de référence nationale : rechargée en bloc."""
+    if not lignes:
+        return 0
+    connexion.execute("DELETE FROM specialite_formation")
+    nombre = _inserer(
+        connexion,
+        "specialite_formation",
+        ["annee", "specialite_1", "specialite_2", "type_formation", "voeux", "propositions", "acceptations"],
+        lignes,
+    )
+    maintenant = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    connexion.execute(
+        "INSERT OR REPLACE INTO meta (cle, valeur, maj_le) VALUES (?, ?, ?)",
+        ("lignes_specialite_formation", str(nombre), maintenant),
+    )
+    connexion.commit()
+    return nombre
+
+
 def exporter_revue(connexion: sqlite3.Connection, destination: Path) -> int:
     lignes = connexion.execute(
         "SELECT cod_aff_form, libelle, candidat_rncp, candidat_intitule, score, raison FROM revue_rapprochement WHERE traite = 0 ORDER BY score DESC"
@@ -178,6 +198,7 @@ def rapport_qualite(connexion: sqlite3.Connection) -> list[tuple[str, str]]:
         "Certifications avec code ROME": "SELECT COUNT(DISTINCT numero_fiche) FROM certification_rome",
         "Metiers ROME distincts": "SELECT COUNT(*) FROM metier",
         "Lignes en revue": "SELECT COUNT(*) FROM revue_rapprochement WHERE traite = 0",
+        "Lignes specialites x formation": "SELECT COUNT(*) FROM specialite_formation",
         "Couverture metier par formation (%)": "SELECT ROUND(100.0 * COUNT(DISTINCT cod_aff_form) / NULLIF((SELECT COUNT(*) FROM formation), 0), 1) FROM formation_metier",
     }
     resultat = []

@@ -27,7 +27,7 @@ def _configurer_journal(verbeux: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="orientation_etl", description="Chaine ETL orientation")
-    parser.add_argument("commande", choices=["all", "extract", "quality"], help="all = chaine complete")
+    parser.add_argument("commande", choices=["all", "extract", "quality", "specialites"], help="all = chaine complete ; specialites = seulement les spécialités du bac")
     parser.add_argument("--session", type=int, default=None, help="session Parcoursup (defaut : PSUP_SESSION)")
     parser.add_argument("--rome-api", action="store_true", help="utiliser l'API France Travail pour ROME")
     parser.add_argument("--db", default=None, help="chemin de la base SQLite")
@@ -58,6 +58,20 @@ def main(argv: list[str] | None = None) -> int:
             connexion.close()
         return 0
 
+    if arguments.commande == "specialites":
+        from .load import connecter
+        from .pipeline import charger_specialites
+
+        settings.ensure_dirs()
+        connexion = connecter(settings.db_path)
+        try:
+            nombre = charger_specialites(settings, client, connexion)
+        finally:
+            connexion.close()
+        print(f"Lignes specialites x formation  {nombre}")
+        print(f"Base                            {settings.db_path}")
+        return 0 if nombre else 1
+
     resultat = executer(settings, client, avec_rome_api=arguments.rome_api)
     print()
     print(f"Session Parcoursup        {resultat.session}")
@@ -66,6 +80,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Metiers ROME              {resultat.metiers}")
     print(f"Jointures acceptees       {resultat.jointures}")
     print(f"Lignes a revoir           {resultat.revue}")
+    print(f"Specialites x formation   {resultat.specialites}")
     print(f"Base                      {settings.db_path}")
     return 0
 

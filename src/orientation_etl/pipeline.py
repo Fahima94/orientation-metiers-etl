@@ -12,7 +12,7 @@ from . import load
 from .config import Settings
 from .http import HttpClient
 from .match import joindre
-from .sources import onisep, parcoursup, rncp, rome
+from .sources import onisep, parcoursup, rncp, rome, specialites
 
 log = logging.getLogger(__name__)
 
@@ -25,6 +25,7 @@ class Resultat:
     metiers: int = 0
     jointures: int = 0
     revue: int = 0
+    specialites: int = 0
     compteurs: dict[str, int] = field(default_factory=dict)
 
 
@@ -103,6 +104,7 @@ def executer(settings: Settings, client: HttpClient, *, avec_rome_api: bool = Fa
             version_rncp=version,
         )
         exportees = load.exporter_revue(connexion, settings.data_dir / "revue_rapprochement.csv")
+        nb_specialites = charger_specialites(settings, client, connexion)
     finally:
         connexion.close()
 
@@ -113,8 +115,19 @@ def executer(settings: Settings, client: HttpClient, *, avec_rome_api: bool = Fa
         metiers=len(metiers),
         jointures=len(jointures),
         revue=exportees,
+        specialites=nb_specialites,
         compteurs=compteurs,
     )
+
+
+def charger_specialites(settings: Settings, client: HttpClient, connexion) -> int:
+    """Spécialités du bac x type de formation. Un bonus : son absence ne bloque jamais la chaîne."""
+    try:
+        chemin = specialites.telecharger(settings, client)
+        return load.ecrire_specialites(connexion, specialites.lire(chemin))
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Spécialités indisponibles (%s), on continue sans", exc)
+        return 0
 
 
 def _libelles_rome_depuis_rncp(archive) -> dict[str, str]:

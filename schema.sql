@@ -144,3 +144,50 @@ SELECT f.cod_aff_form,
 FROM formation f
 JOIN formation_metier fm ON fm.cod_aff_form = f.cod_aff_form
 JOIN metier m ON m.code_rome = fm.code_rome;
+
+-- ---------------------------------------------------------------- Spécialités du bac
+-- Niveau national : année de bac x doublette de spécialités x type de formation.
+-- specialite_1 <= specialite_2 (ordre alphabétique), pour qu'une doublette n'ait qu'une écriture.
+CREATE TABLE IF NOT EXISTS specialite_formation (
+    annee           INTEGER NOT NULL,
+    specialite_1    TEXT NOT NULL,
+    specialite_2    TEXT NOT NULL,
+    type_formation  TEXT NOT NULL,      -- « Ensemble des bacheliers » = total de la doublette
+    voeux           INTEGER NOT NULL,   -- candidats ayant confirmé au moins un vœu
+    propositions    INTEGER NOT NULL,   -- candidats ayant reçu au moins une proposition
+    acceptations    INTEGER NOT NULL,   -- candidats ayant accepté une proposition
+    PRIMARY KEY (annee, specialite_1, specialite_2, type_formation)
+);
+
+-- Vue prête à lire : pour ma doublette, quels types de formation, avec quelles chances,
+-- comparées à l'ensemble des bacheliers généraux.
+CREATE VIEW IF NOT EXISTS v_specialite_formation AS
+WITH ensemble AS (
+    SELECT annee, specialite_1, specialite_2, voeux AS candidats_doublette
+    FROM specialite_formation
+    WHERE type_formation = 'Ensemble des bacheliers'
+),
+toutes_doublettes AS (
+    SELECT annee, type_formation, SUM(voeux) AS voeux_tous, SUM(propositions) AS propositions_tous
+    FROM specialite_formation
+    WHERE type_formation <> 'Ensemble des bacheliers'
+    GROUP BY annee, type_formation
+)
+SELECT s.annee,
+       s.specialite_1,
+       s.specialite_2,
+       s.type_formation,
+       s.voeux,
+       s.propositions,
+       s.acceptations,
+       e.candidats_doublette,
+       ROUND(100.0 * s.voeux / NULLIF(e.candidats_doublette, 0), 1)        AS part_doublette_pct,
+       ROUND(100.0 * s.propositions / NULLIF(s.voeux, 0), 1)               AS taux_proposition_pct,
+       ROUND(100.0 * t.propositions_tous / NULLIF(t.voeux_tous, 0), 1)     AS taux_proposition_tous_pct,
+       CASE WHEN s.voeux < 30 THEN 1 ELSE 0 END                            AS effectif_faible
+FROM specialite_formation s
+LEFT JOIN ensemble e
+       ON e.annee = s.annee AND e.specialite_1 = s.specialite_1 AND e.specialite_2 = s.specialite_2
+LEFT JOIN toutes_doublettes t
+       ON t.annee = s.annee AND t.type_formation = s.type_formation
+WHERE s.type_formation <> 'Ensemble des bacheliers';
