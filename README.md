@@ -1,112 +1,139 @@
 # orientation-metiers-etl
 
-Chaine ETL qui relie une formation Parcoursup a un metier ROME, en passant par la certification RNCP.
-Sortie : une base SQLite interrogeable, plus un fichier de revue pour les cas incertains.
+**De mes spécialités au métier.** Une chaîne de données ouvertes qui relie les spécialités du bac, les formations Parcoursup, les certifications RNCP et les métiers ROME, et une petite application pour qu'un lycéen s'en serve.
+
+Le projet est parti d'une question très concrète, celle d'un élève de première : *« avec mes spécialités, je peux aller où, j'ai quelles chances, et ça mène à quels métiers ? »* Les données publiques existent pour y répondre, mais elles sont dispersées et ne se joignent pas entre elles. Ce dépôt fait ce travail de couture, en disant à chaque étape ce qui est sûr et ce qui ne l'est pas.
+
+## Les trois questions auxquelles l'application répond
+
+| Écran | Question du lycéen | Source |
+|---|---|---|
+| 1 · Mes spécialités | Avec ma doublette, quelles formations demandent les élèves comme moi, et avec quelles chances ? | Parcoursup × spécialités (MESR) |
+| 2 · Les formations | Où est cette formation, combien de places, quel taux d'accès ? | Parcoursup, vœux et réponses |
+| 3 · Les métiers | Vers quels métiers mène-t-elle ? Je vise un métier : quelles formations y mènent ? | ONISEP, RNCP, ROME |
+
+### Exemple réel : Mathématiques + Physique-Chimie, bac 2024
+
+83 495 élèves avaient cette doublette. Parmi eux :
+
+| Type de formation | Part de la doublette qui l'a demandée | Part ayant reçu au moins une proposition |
+|---|---|---|
+| Licence L.AS | 74 % | 30 % |
+| CPGE scientifique | 56 % | 76 % |
+| Licence Mathématiques | 47 % | 63 % |
+| Écoles d'ingénieurs | 43 % | 72 % |
+| BUT Production | 34 % | 77 % |
+| PASS | 25 % | 72 % |
+
+*Source : MESR, jeu « Parcoursup : propositions d'admission selon les enseignements de spécialité », bac 2024, niveau national.* La L.AS est la formation la plus demandée par ces élèves, mais c'est aussi celle où ils ont le moins de chances de recevoir une proposition : c'est le genre de repère qui ouvre une vraie discussion d'orientation.
+
+## La chaîne de données
 
 ```
-Parcoursup (voeux, propositions, admis)
+Spécialités du bac (MESR)  --->  type de formation  (niveau national)
+
+Parcoursup (vœux, propositions, admis)
         |
-        |  libelle + type de formation
+        |  libellé + type de formation
         v
-ONISEP (formations, fiches, metiers)  --->  code RNCP
+ONISEP (formations, fiches, métiers)  --->  code RNCP
         |
         v
-RNCP (France competences)  --->  codes ROME de chaque fiche
+RNCP (France compétences)  --->  codes ROME de chaque fiche
         |
         v
-ROME 4.0  --->  metier
+ROME 4.0  --->  métier
 ```
 
-## Pourquoi ce detour par ONISEP
+### Pourquoi ce détour par l'ONISEP
 
-Parcoursup ne publie **aucun code RNCP**. Le fichier des voeux decrit une formation par son
-libelle, son etablissement et un code interne (`cod_aff_form`, `gta`, `gti`). Pour aller au
-metier, il faut donc une table de correspondance : c'est exactement ce qu'apporte ONISEP, dont
-les formations portent un `code RNCP` et, dans les fiches, la liste des metiers associes.
+Parcoursup ne publie aucun code RNCP. Le fichier des vœux décrit une formation par son libellé, son établissement et un code interne (`cod_aff_form`, `gta`, `gti`). Pour aller jusqu'au métier, il faut donc une table de correspondance : c'est exactement ce qu'apporte l'ONISEP, dont les formations portent un code RNCP et, dans les fiches, la liste des métiers associés.
 
-Sans cette chaine, on ne peut rien joindre. Avec elle, la jointure reste **probabiliste** sur
-le libelle : le code la traite comme telle (seuils, methode tracee, file de revue).
+Sans cette chaîne, on ne peut rien joindre. Avec elle, la jointure reste probabiliste sur le libellé : le code la traite comme telle (seuils, méthode tracée, file de revue).
 
 ## Sources, licences, points de vigilance
 
-| Source | Ce qu'on prend | Acces | Licence |
+| Source | Ce qu'on prend | Accès | Licence |
 |---|---|---|---|
-| Parcoursup - voeux et reponses des etablissements | capacite, voeux, propositions, admis, taux d'acces, part de boursiers, rang du dernier appele | API Opendatasoft du MESR, sans cle | Licence Ouverte 2.0 |
-| Parcoursup - cartographie des formations | codes internes `gta`/`gti`, libelle court | idem | Licence Ouverte 2.0 |
-| ONISEP - Formations initiales en France | type, libelle, **code RNCP**, code scolarite, identifiant `FOR.` | fichier CSV publie sur data.gouv.fr | Licence Ouverte / ODbL selon jeu |
-| ONISEP - Metiers | libelle metier, **code ROME**, identifiant `MET.` | fichier CSV | idem |
-| ONISEP - Fiches formations | metiers associes a chaque formation | fichier XML zippe | idem |
-| RNCP / RS - France competences | 25 986 fiches, niveau, etat, certificateur, **codes ROME** | export XML quotidien sur data.gouv.fr | Licence Ouverte 2.0 |
-| ROME 4.0 - France Travail | definitions de metiers (optionnel) | API OAuth2, application a souscrire | conditions France Travail |
+| Parcoursup, vœux et réponses des établissements | capacité, vœux, propositions, admis, taux d'accès, part de boursiers, rang du dernier appelé | API Opendatasoft du MESR, sans clé | Licence Ouverte 2.0 |
+| Parcoursup, cartographie des formations | codes internes gta/gti, libellé court | idem | Licence Ouverte 2.0 |
+| Parcoursup, propositions selon les spécialités | vœux, propositions, acceptations par doublette et type de formation, bacs 2021 à 2024 | idem | Licence Ouverte 2.0 |
+| ONISEP, formations initiales en France | type, libellé, code RNCP, code scolarité, identifiant FOR. | CSV publié sur data.gouv.fr | Licence Ouverte / ODbL selon le jeu |
+| ONISEP, métiers | libellé métier, code ROME, identifiant MET. | CSV | idem |
+| ONISEP, fiches formations | métiers associés à chaque formation | XML zippé | idem |
+| RNCP / RS, France compétences | 25 986 fiches, niveau, état, certificateur, codes ROME | export XML quotidien sur data.gouv.fr | Licence Ouverte 2.0 |
+| ROME 4.0, France Travail | définitions de métiers (optionnel) | API OAuth2, application à souscrire | conditions France Travail |
 
-Mesures faites sur les fichiers du 14 decembre 2026 :
+Mesures faites sur les fichiers du 14 décembre 2026 :
 
-- RNCP : 25 986 fiches, 24 759 portent au moins un code ROME (95 %).
-- ONISEP formations : 5 758 lignes, 3 804 avec un code RNCP (66 %). Le reste correspond a des
-  formations non certifiantes ou hors RNCP : elles ne peuvent pas etre rattachees, c'est normal.
-- ONISEP metiers : 1 570 lignes, 1 333 avec un code ROME.
-- ONISEP fiches : 2 350 formations documentees avec leurs metiers.
+- RNCP : 25 986 fiches, dont 24 759 portent au moins un code ROME (95 %).
+- ONISEP formations : 5 758 lignes, dont 3 804 avec un code RNCP (66 %). Le reste correspond à des formations non certifiantes ou hors RNCP : elles ne peuvent pas être rattachées, c'est normal.
+- ONISEP métiers : 1 570 lignes, dont 1 333 avec un code ROME.
+- ONISEP fiches : 2 350 formations documentées avec leurs métiers.
+- Spécialités : 17 420 lignes, 13 spécialités, 65 types de formation, bacs 2021 à 2024.
 
-Deux limites a assumer :
+Limites à assumer :
 
-1. **L'API ONISEP n'accepte plus de nouveaux comptes** (avertissement de decembre 2026). Le code
-   n'en depend pas : il telecharge les fichiers, qui sont libres. Les variables `ONISEP_EMAIL` /
-   `ONISEP_PASSWORD` existent pour un ancien compte, elles ne sont pas necessaires.
-2. **Studyrama et les sites prives equivalents n'ont pas d'open data.** Ils servent a reperer,
-   jamais a republier. Rien dans cette chaine n'en depend.
+- L'API ONISEP n'accepte plus de nouveaux comptes (avertissement de décembre 2026). Le code n'en dépend pas : il télécharge les fichiers, qui sont libres. Les variables `ONISEP_EMAIL` / `ONISEP_PASSWORD` existent pour un ancien compte, elles ne sont pas nécessaires.
+- Les données de spécialités sont **nationales et par type de formation** (« Licence Informatique », « BUT Service »), pas par établissement. L'application le dit à l'écran.
+- Studyrama et les sites privés équivalents n'ont pas d'open data. Ils servent à repérer, jamais à republier. Rien dans cette chaîne n'en dépend.
 
 ## Installation
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+pip install -e ".[dev,app]"
 cp .env.example .env
 ```
 
 ## Utilisation
 
 ```bash
-# chaine complete (telecharge ~80 Mo, tourne en quelques minutes)
+# rapide (quelques secondes) : seulement les spécialités du bac, suffit pour l'écran 1
+python -m orientation_etl specialites
+
+# chaîne complète (télécharge ~80 Mo, tourne en quelques minutes)
 python -m orientation_etl all
 
-# une autre session
+# une autre session Parcoursup
 python -m orientation_etl all --session 2026
 
-# avec les definitions de metiers de l'API France Travail
+# avec les définitions de métiers de l'API France Travail
 python -m orientation_etl all --rome-api
 
-# controle qualite sur la base existante
+# contrôle qualité sur la base existante
 python -m orientation_etl quality
+
+# l'application
+streamlit run app/explorer.py
 ```
 
-Le resultat : `data/orientation.sqlite`, plus `data/revue_rapprochement.csv` pour les cas a
-trancher a la main.
+Résultat : `data/orientation.sqlite`, plus `data/revue_rapprochement.csv` pour les cas à trancher à la main. Les mêmes commandes existent dans le `Makefile` (`make specialites`, `make all`, `make app`, `make test`).
 
 ## Tables
 
-- `formation` : une ligne par formation Parcoursup et par session, avec tension
-  (`voeux / places`) et taux d'acceptation (`admis / propositions`) calculees.
+- `formation` : une ligne par formation Parcoursup et par session, avec la tension (vœux / places) et le taux d'acceptation (admis / propositions) calculés.
 - `certification` et `certification_rome` : le RNCP et ses codes ROME.
-- `metier` : referentiel ROME consolide (API si disponible, sinon RNCP + ONISEP).
+- `metier` : référentiel ROME consolidé (API si disponible, sinon RNCP + ONISEP).
 - `onisep_formation`, `onisep_metier`, `onisep_formation_metier`.
-- `formation_certification` : la jointure, avec `methode` et `score`.
-- `formation_metier` : metiers atteignables, par `rncp` ou par `onisep`.
-- `revue_rapprochement` : tout ce qui n'a pas ete joint automatiquement.
-- `v_formation_metier` : vue prete a lire, formation x metier.
+- `formation_certification` : la jointure, avec sa méthode et son score.
+- `formation_metier` : métiers atteignables, par le RNCP ou par l'ONISEP.
+- `revue_rapprochement` : tout ce qui n'a pas été joint automatiquement.
+- `specialite_formation` : année × doublette × type de formation (vœux, propositions, acceptations).
+- `v_formation_metier` : vue prête à lire, formation × métier.
+- `v_specialite_formation` : vue prête à lire, avec la part de la doublette, le taux de proposition, la moyenne tous profils et un drapeau `effectif_faible` sous 30 élèves.
 
-## Comment la jointure decide
+## Comment la jointure décide
 
-Ordre strict, du plus sur au plus fragile :
+Ordre strict, du plus sûr au plus fragile :
 
-1. `onisep_code_rncp` : la formation Onisep homologue porte un code RNCP. Score 1.0.
-2. `libelle_exact` : libelle identique apres normalisation (minuscules, sans accents, sans
-   ponctuation, prefixes de filiere retires, sigles developpes). Score 0.97.
-3. `libelle_normalise` : similarite `token_set_ratio` au-dessus de `MATCH_AUTO` (0.92 par defaut).
+1. `onisep_code_rncp` : la formation ONISEP homologue porte un code RNCP. Score 1,0.
+2. `libelle_exact` : libellé identique après normalisation (minuscules, sans accents, sans ponctuation, préfixes de filière retirés, sigles développés). Score 0,97.
+3. `libelle_normalise` : similarité `token_set_ratio` au-dessus de `MATCH_AUTO` (0,92 par défaut).
 
-Entre `MATCH_REVIEW` (0.75) et `MATCH_AUTO`, la ligne va en revue avec son meilleur candidat.
-En dessous, elle va en revue sans candidat. Rien n'est joint en silence.
+Entre `MATCH_REVIEW` (0,75) et `MATCH_AUTO`, la ligne part en revue avec son meilleur candidat. En dessous, elle part en revue sans candidat. **Rien n'est joint en silence.**
 
-Regler les seuils dans `.env` :
+Régler les seuils dans `.env` :
 
 ```
 MATCH_AUTO=0.92
@@ -119,30 +146,31 @@ MATCH_REVIEW=0.75
 python -m pytest -q
 ```
 
-Les tests couvrent la normalisation des libelles et les trois etages du rapprochement,
-y compris le cas d'un code RNCP valant `0` chez Onisep, qui ne doit jamais produire de jointure.
+Les tests couvrent la normalisation des libellés (dont le retrait des préfixes de filière comme « BTS - Services - »), les trois étages du rapprochement (y compris un code RNCP valant 0 chez l'ONISEP, qui ne doit jamais produire de jointure), la lecture des spécialités sur de vraies lignes de l'API, les calculs de la vue, les requêtes de l'application et un test de démarrage de l'application elle-même.
 
-## Ce que la chaine ne fait pas
+## Ce que la chaîne ne fait pas
 
-- Elle ne predit pas un metier : elle documente un rattachement et son niveau de confiance.
-- Elle ne recupere pas le devenir des anciens eleves, qui n'est pas publie a la maille formation.
-- Elle ne couvre pas l'apprentissage dans le fichier des voeux : Parcoursup le publie a part.
-- Les indicateurs de tension a 2030 et d'exposition a l'IA viennent d'autres sources
-  (France Strategie, DARES, OCDE) et se greffent ensuite sur `metier.code_rome`.
+- Elle ne prédit pas un métier ni une admission : elle documente un rattachement, des taux passés et leur niveau de confiance.
+- Elle ne récupère pas le devenir des anciens élèves, qui n'est pas publié à la maille formation.
+- Elle ne couvre pas l'apprentissage dans le fichier des vœux : Parcoursup le publie à part.
+- Les indicateurs de tension à 2030 et d'exposition à l'IA viennent d'autres sources (France Stratégie, DARES, OCDE) et se grefferont ensuite sur `metier.code_rome`.
 
 ## Structure
 
 ```
-schema.sql                     schema SQLite complet, avec la vue de lecture
+schema.sql                     schéma SQLite complet, avec les vues de lecture
+app/explorer.py                application Streamlit pour le lycéen
 src/orientation_etl/
-  config.py                    reglages et seuils, lus dans l'environnement
+  config.py                    réglages et seuils, lus dans l'environnement
   http.py                      client HTTP avec reprise et fichiers .part
-  normalize.py                 normalisation des libelles (le coeur du sujet)
-  match.py                     les trois etages de rapprochement
-  load.py                      ecriture SQLite, meta, export de la revue
+  normalize.py                 normalisation des libellés (le cœur du sujet)
+  match.py                     les trois étages de rapprochement
+  load.py                      écriture SQLite, méta, export de la revue
+  requetes.py                  requêtes de lecture de l'application, testables sans Streamlit
   pipeline.py                  orchestration extract -> transform -> load
-  cli.py                       point d'entree
+  cli.py                       point d'entrée
   sources/parcoursup.py
+  sources/specialites.py
   sources/onisep.py
   sources/rncp.py
   sources/rome.py
