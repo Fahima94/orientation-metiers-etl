@@ -240,12 +240,17 @@ CREATE TABLE IF NOT EXISTS fap (
     libelle_fap22  TEXT
 );
 
--- Rapprochement ROME -> FAP par similarite de libelles. Le fichier Dares de nomenclature ne
--- contient pas de code ROME : tout lien est donc une proposition, avec son score.
+-- Lien ROME -> FAP 228. Deux methodes :
+--   'table'   : table de passage officielle Dares (ROME V3 -> FAP 341), score 1, sans doute ;
+--   'libelle' : repli par similarite de libelles, avec son score ; a_verifier = 1 sous 0,80.
+-- qualification : codes de qualification Dares pour lesquels cette famille s'applique
+-- (vide = toutes). Un meme metier peut relever de plusieurs familles selon la qualification.
 CREATE TABLE IF NOT EXISTS fap_metier (
-    code_rome    TEXT NOT NULL,
-    code_fap228  TEXT NOT NULL,
-    score        REAL NOT NULL,
-    a_verifier   INTEGER NOT NULL,           -- 1 si score < seuil de confiance
+    code_rome     TEXT NOT NULL,
+    code_fap228   TEXT NOT NULL,
+    score         REAL NOT NULL,
+    a_verifier    INTEGER NOT NULL,
+    methode       TEXT NOT NULL DEFAULT 'libelle',
+    qualification TEXT,
     PRIMARY KEY (code_rome, code_fap228)
 );

@@ -206,7 +206,9 @@ Les tensions de recrutement Dares / France Travail sont publiées par famille pr
 
 ```
 python -m orientation_etl all      # une fois, pour avoir la table metier
-python -m orientation_etl fap      # ou : fap --fichier chemin\dares_nomenclature_fap2021.csv
+python -m orientation_etl fap --table chemin\Dares_Table_passage_ROME_Qualif_to_FAP2021_pour_visualisation.xlsx
 ```
 
-Chaque lien a un score ; sous 0,80 il est marqué « à vérifier » et ne doit pas être affiché aux élèves tel quel.
+- Avec `--table` (table de passage officielle Dares, ROME V3 → FAP 341) : liens exacts, `methode = table`. Un métier peut relever de plusieurs familles selon la qualification.
+- Pour les métiers que la table ne couvre pas : repli par similarité de libellés, avec un score ; sous 0,80 le lien est marqué « à vérifier » et ne doit pas être montré aux élèves tel quel.
+- Option `--fichier` : nomenclature FAP 2021 déjà téléchargée (sinon téléchargement automatique, qui peut échouer derrière un captcha).

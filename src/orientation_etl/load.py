@@ -24,6 +24,7 @@ COLONNES_AJOUTEES = {
     "insertion": [
         ("secteur_2_18", "TEXT"), ("part_secteur_2_18", "REAL"), ("secteur_3_18", "TEXT"), ("part_secteur_3_18", "REAL"),
     ],
+    "fap_metier": [("methode", "TEXT NOT NULL DEFAULT 'libelle'"), ("qualification", "TEXT")],
 }
 
 
@@ -280,6 +281,6 @@ def ecrire_fap(connexion: sqlite3.Connection, lignes: list[dict]) -> int:
 def ecrire_fap_metier(connexion: sqlite3.Connection, liens: list[dict]) -> int:
     """Liens ROME -> FAP 228 (proposés par similarité de libellés) : recalculés à chaque fois."""
     connexion.execute("DELETE FROM fap_metier")
-    nombre = _inserer(connexion, "fap_metier", ["code_rome", "code_fap228", "score", "a_verifier"], liens) if liens else 0
+    nombre = _inserer(connexion, "fap_metier", ["code_rome", "code_fap228", "score", "a_verifier", "methode", "qualification"], liens) if liens else 0
     connexion.commit()
     return nombre

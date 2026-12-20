@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="orientation_etl", description="Chaine ETL orientation")
     parser.add_argument("commande", choices=["all", "extract", "quality", "specialites", "insersup", "rapide", "fap"], help="all = chaine complete ; specialites / insersup = une seule source ; rapide = specialites + insersup ; fap = familles professionnelles Dares + liens metiers")
     parser.add_argument("--fichier", default=None, help="fap : fichier dares_nomenclature_fap2021.csv deja telecharge")
+    parser.add_argument("--table", default=None, help="fap : table de passage Dares ROME -> FAP2021 (xlsx)")
     parser.add_argument("--session", type=int, default=None, help="session Parcoursup (defaut : PSUP_SESSION)")
     parser.add_argument("--rome-api", action="store_true", help="utiliser l'API France Travail pour ROME")
     parser.add_argument("--db", default=None, help="chemin de la base SQLite")
@@ -62,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.commande == "fap":
         from pathlib import Path
 
-        from .fap_rome import rapprocher
+        from .fap_rome import relier
         from .load import connecter, ecrire_fap, ecrire_fap_metier
         from .sources import fap as source_fap
 
@@ -72,17 +73,24 @@ def main(argv: list[str] | None = None) -> int:
         try:
             nb_fap = ecrire_fap(connexion, lignes)
             metiers = [{"code_rome": ligne[0], "libelle": ligne[1]} for ligne in connexion.execute("SELECT code_rome, libelle FROM metier")]
-            liens = rapprocher(metiers, lignes)
+            table = source_fap.lire_table_passage(Path(arguments.table)) if arguments.table else None
+            liens = relier(metiers, lignes, table)
             nb_liens = ecrire_fap_metier(connexion, liens)
         finally:
             connexion.close()
-        surs = sum(1 for lien in liens if not lien["a_verifier"])
-        print(f"{'Familles professionnelles':<34} {nb_fap}")
-        print(f"{'Metiers ROME dans la base':<34} {len(metiers)}")
-        print(f"{'Metiers relies a une FAP':<34} {nb_liens}")
-        print(f"{'  dont lien fiable (>= 0,80)':<34} {surs}")
-        print(f"{'  dont a verifier (0,62-0,80)':<34} {nb_liens - surs}")
-        print(f"{'Metiers sans FAP':<34} {len(metiers) - nb_liens}")
+        par_table = {l["code_rome"] for l in liens if l["methode"] == "table"}
+        par_libelle_sur = {l["code_rome"] for l in liens if l["methode"] == "libelle" and not l["a_verifier"]}
+        par_libelle_douteux = {l["code_rome"] for l in liens if l["methode"] == "libelle" and l["a_verifier"]}
+        relies = par_table | par_libelle_sur | par_libelle_douteux
+        print(f"{'Familles professionnelles':<38} {nb_fap}")
+        print(f"{'Metiers ROME dans la base':<38} {len(metiers)}")
+        print(f"{'Lien exact (table Dares)':<38} {len(par_table)}")
+        print(f"{'Lien par libelle, fiable (>= 0,80)':<38} {len(par_libelle_sur)}")
+        print(f"{'Lien par libelle, a verifier':<38} {len(par_libelle_douteux)}")
+        print(f"{'Metiers sans FAP':<38} {len(metiers) - len(relies)}")
+        if not arguments.table:
+            print()
+            print("Astuce : ajoute  --table chemin\\Dares_Table_passage_ROME_Qualif_to_FAP2021_pour_visualisation.xlsx  pour des liens exacts.")
         return 0 if nb_fap else 1
 
     if arguments.commande in ("specialites", "insersup", "rapide"):
