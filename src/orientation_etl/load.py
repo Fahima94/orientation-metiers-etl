@@ -260,3 +260,26 @@ def rapport_qualite(connexion: sqlite3.Connection) -> list[tuple[str, str]]:
 
 # Rempli par le pipeline avant l'ecriture : metier Onisep -> code ROME.
 METIERS_VERS_ROME: dict[str, str] = {}
+
+
+def ecrire_fap(connexion: sqlite3.Connection, lignes: list[dict]) -> int:
+    """Nomenclature FAP 2021 : rechargée en bloc."""
+    if not lignes:
+        return 0
+    connexion.execute("DELETE FROM fap")
+    nombre = _inserer(
+        connexion,
+        "fap",
+        ["code_fap341", "libelle_fap341", "code_fap228", "libelle_fap228", "code_fap86", "libelle_fap86", "code_fap22", "libelle_fap22"],
+        lignes,
+    )
+    connexion.commit()
+    return nombre
+
+
+def ecrire_fap_metier(connexion: sqlite3.Connection, liens: list[dict]) -> int:
+    """Liens ROME -> FAP 228 (proposés par similarité de libellés) : recalculés à chaque fois."""
+    connexion.execute("DELETE FROM fap_metier")
+    nombre = _inserer(connexion, "fap_metier", ["code_rome", "code_fap228", "score", "a_verifier"], liens) if liens else 0
+    connexion.commit()
+    return nombre

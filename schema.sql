@@ -225,3 +225,27 @@ CREATE TABLE IF NOT EXISTS insertion (
     part_secteur_3_18   REAL,
     PRIMARY KEY (promo, type_diplome, code_diplome)
 );
+
+-- ---------------------------------------------------------------- FAP (Dares)
+-- Nomenclature des familles professionnelles 2021. Les indicateurs de tension Dares /
+-- France Travail sont publies au niveau FAP 228 : c'est la cle qui relie les tensions aux metiers.
+CREATE TABLE IF NOT EXISTS fap (
+    code_fap341    TEXT PRIMARY KEY,
+    libelle_fap341 TEXT NOT NULL,
+    code_fap228    TEXT NOT NULL,
+    libelle_fap228 TEXT NOT NULL,
+    code_fap86     TEXT,
+    libelle_fap86  TEXT,
+    code_fap22     TEXT,
+    libelle_fap22  TEXT
+);
+
+-- Rapprochement ROME -> FAP par similarite de libelles. Le fichier Dares de nomenclature ne
+-- contient pas de code ROME : tout lien est donc une proposition, avec son score.
+CREATE TABLE IF NOT EXISTS fap_metier (
+    code_rome    TEXT NOT NULL,
+    code_fap228  TEXT NOT NULL,
+    score        REAL NOT NULL,
+    a_verifier   INTEGER NOT NULL,           -- 1 si score < seuil de confiance
+    PRIMARY KEY (code_rome, code_fap228)
+);

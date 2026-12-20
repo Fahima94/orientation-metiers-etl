@@ -199,3 +199,14 @@ src/orientation_etl/
   sources/rome.py
 tests/
 ```
+
+## Familles professionnelles et tensions (en cours)
+
+Les tensions de recrutement Dares / France Travail sont publiées par famille professionnelle (FAP 2021, niveau 228), pas par code ROME. La commande suivante charge la nomenclature et propose un lien ROME → FAP par similarité de libellés :
+
+```
+python -m orientation_etl all      # une fois, pour avoir la table metier
+python -m orientation_etl fap      # ou : fap --fichier chemin\dares_nomenclature_fap2021.csv
+```
+
+Chaque lien a un score ; sous 0,80 il est marqué « à vérifier » et ne doit pas être affiché aux élèves tel quel.
