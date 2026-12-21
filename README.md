@@ -212,3 +212,11 @@ python -m orientation_etl fap --table chemin\Dares_Table_passage_ROME_Qualif_to_
 - Avec `--table` (table de passage officielle Dares, ROME V3 → FAP 341) : liens exacts, `methode = table`. Un métier peut relever de plusieurs familles selon la qualification.
 - Pour les métiers que la table ne couvre pas : repli par similarité de libellés, avec un score ; sous 0,80 le lien est marqué « à vérifier » et ne doit pas être montré aux élèves tel quel.
 - Option `--fichier` : nomenclature FAP 2021 déjà téléchargée (sinon téléchargement automatique, qui peut échouer derrière un captcha).
+
+### Tensions (classeur national Dares 2025)
+
+```
+python -m orientation_etl tensions --resultats chemin\Dares_Resultats_donnees_Les_tensions_sur_le_marche_du_travail_en_2025.xlsx
+```
+
+Charge la tension nationale 2011-2025, les 21 grands domaines (FAP 22) sur 15 ans, et ~210 familles (FAP 228) avec salaire médian, diplôme le plus fréquent et lien formation-emploi. `tendances.qualifier` en tire une étiquette (durable, en recul, qui retombe…) avec des seuils documentés dans le module. **Limite connue** : ce classeur est national et n'a pas l'historique par famille ; l'Île-de-France demande le fichier détaillé de la Dares.

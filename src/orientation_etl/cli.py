@@ -27,8 +27,9 @@ def _configurer_journal(verbeux: bool) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="orientation_etl", description="Chaine ETL orientation")
-    parser.add_argument("commande", choices=["all", "extract", "quality", "specialites", "insersup", "rapide", "fap"], help="all = chaine complete ; specialites / insersup = une seule source ; rapide = specialites + insersup ; fap = familles professionnelles Dares + liens metiers")
+    parser.add_argument("commande", choices=["all", "extract", "quality", "specialites", "insersup", "rapide", "fap", "tensions"], help="all = chaine complete ; specialites / insersup = une seule source ; rapide = specialites + insersup ; fap = familles professionnelles Dares + liens metiers")
     parser.add_argument("--fichier", default=None, help="fap : fichier dares_nomenclature_fap2021.csv deja telecharge")
+    parser.add_argument("--resultats", default=None, help="tensions : classeur Dares_Resultats_donnees_Les_tensions_sur_le_marche_du_travail_en_2025.xlsx")
     parser.add_argument("--table", default=None, help="fap : table de passage Dares ROME -> FAP2021 (xlsx)")
     parser.add_argument("--session", type=int, default=None, help="session Parcoursup (defaut : PSUP_SESSION)")
     parser.add_argument("--rome-api", action="store_true", help="utiliser l'API France Travail pour ROME")
@@ -92,6 +93,36 @@ def main(argv: list[str] | None = None) -> int:
             print()
             print("Astuce : ajoute  --table chemin\\Dares_Table_passage_ROME_Qualif_to_FAP2021_pour_visualisation.xlsx  pour des liens exacts.")
         return 0 if nb_fap else 1
+
+    if arguments.commande == "tensions":
+        from pathlib import Path
+
+        from .load import connecter, ecrire_tensions
+        from .sources import fap as source_fap
+        from .sources import tensions as source_tensions
+
+        if not arguments.resultats:
+            print("Il faut --resultats chemin\\Dares_Resultats_donnees_Les_tensions_sur_le_marche_du_travail_en_2025.xlsx")
+            return 2
+        settings.ensure_dirs()
+        connexion = connecter(settings.db_path)
+        try:
+            lignes_fap = [
+                {"code_fap22": l[0], "libelle_fap22": l[1]}
+                for l in connexion.execute("SELECT DISTINCT code_fap22, libelle_fap22 FROM fap")
+            ]
+            if not lignes_fap:
+                print("La table fap est vide : lance d'abord  python -m orientation_etl fap --fichier ...")
+                return 2
+            resume = source_tensions.lire_resume(Path(arguments.resultats), lignes_fap)
+            compteurs = ecrire_tensions(connexion, resume)
+        finally:
+            connexion.close()
+        print(f"{'Annees nationales':<38} {compteurs['national']}")
+        print(f"{'Points domaine x annee':<38} {compteurs['domaines']}")
+        print(f"{'Familles (FAP 228) renseignees':<38} {compteurs['familles']}")
+        print(f"{'  dont avec tension 2025':<38} {sum(1 for f in resume['familles'] if f['tension'] is not None)}")
+        return 0
 
     if arguments.commande in ("specialites", "insersup", "rapide"):
         from .load import connecter

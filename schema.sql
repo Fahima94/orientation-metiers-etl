@@ -254,3 +254,33 @@ CREATE TABLE IF NOT EXISTS fap_metier (
     qualification TEXT,
     PRIMARY KEY (code_rome, code_fap228)
 );
+
+-- ------------------------------------------------------------ Tensions (Dares / France Travail)
+-- Indicateur centre : la moyenne des metiers 2011-2022 vaut 0 ; positif = plus tendu.
+-- Le classeur « resultats » est NATIONAL ; pas d'Ile-de-France ici (fichier detaille a part).
+CREATE TABLE IF NOT EXISTS tension_national (
+    annee INTEGER PRIMARY KEY,
+    tension REAL,
+    intensite_embauche REAL, manque_main_oeuvre REAL, non_durabilite REAL, lien_formation_emploi REAL,
+    conditions_contraignantes REAL, inadequation_geographique REAL, non_attractivite_salariale REAL
+);
+
+CREATE TABLE IF NOT EXISTS tension_domaine (
+    code_fap22 TEXT NOT NULL,
+    annee      INTEGER NOT NULL,
+    tension    REAL NOT NULL,
+    PRIMARY KEY (code_fap22, annee)
+);
+
+-- Instantane 2025 par famille (FAP 228). tension / rang / facteurs : seulement ~60 familles
+-- (30 plus tendues + 30 plus nombreuses) ; salaire, diplome, lien formation-emploi : ~210 familles.
+-- Facteurs : niveaux discrets 1 (faible) a 5 (tres fort).
+CREATE TABLE IF NOT EXISTS tension_fap (
+    code_fap228 TEXT PRIMARY KEY,
+    annee INTEGER NOT NULL,
+    rang_tension INTEGER, tension REAL,
+    intensite_embauche REAL, manque_main_oeuvre REAL, non_durabilite REAL, lien_formation_emploi REAL,
+    conditions_contraignantes REAL, inadequation_geographique REAL, non_attractivite_salariale REAL,
+    effectif REAL, lien_formation_emploi_discret REAL,
+    diplome_frequent TEXT, specialite_frequente TEXT, part_diplome_pct REAL, salaire_median REAL
+);

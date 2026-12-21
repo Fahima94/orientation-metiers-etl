@@ -284,3 +284,28 @@ def ecrire_fap_metier(connexion: sqlite3.Connection, liens: list[dict]) -> int:
     nombre = _inserer(connexion, "fap_metier", ["code_rome", "code_fap228", "score", "a_verifier", "methode", "qualification"], liens) if liens else 0
     connexion.commit()
     return nombre
+
+
+FACTEURS_TENSION = [
+    "intensite_embauche", "manque_main_oeuvre", "non_durabilite", "lien_formation_emploi",
+    "conditions_contraignantes", "inadequation_geographique", "non_attractivite_salariale",
+]
+
+
+def ecrire_tensions(connexion: sqlite3.Connection, resume: dict) -> dict[str, int]:
+    """Tensions (classeur national Dares) : rechargees en bloc, jamais cumulees."""
+    for table in ("tension_national", "tension_domaine", "tension_fap"):
+        connexion.execute(f"DELETE FROM {table}")
+    compteurs = {
+        "national": _inserer(connexion, "tension_national", ["annee", "tension", *FACTEURS_TENSION], resume["national"]) if resume["national"] else 0,
+        "domaines": _inserer(connexion, "tension_domaine", ["code_fap22", "annee", "tension"], resume["domaines"]) if resume["domaines"] else 0,
+        "familles": _inserer(
+            connexion,
+            "tension_fap",
+            ["code_fap228", "annee", "rang_tension", "tension", *FACTEURS_TENSION, "effectif", "lien_formation_emploi_discret",
+             "diplome_frequent", "specialite_frequente", "part_diplome_pct", "salaire_median"],
+            resume["familles"],
+        ) if resume["familles"] else 0,
+    }
+    connexion.commit()
+    return compteurs
